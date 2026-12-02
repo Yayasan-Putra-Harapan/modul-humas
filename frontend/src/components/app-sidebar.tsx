@@ -1,0 +1,278 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import {
+  LayoutDashboard,
+  UserCog,
+  Users,
+  MessagesSquare,
+  Inbox,
+  CalendarDays,
+  ListTodo,
+  ClipboardList,
+  BarChart3,
+  Megaphone,
+  MessageCircle,
+  FileBarChart2,
+  Calendar,
+  UserPlus,
+  Handshake,
+  ClipboardCheck,
+  CalendarClock,
+  type LucideIcon,
+} from "lucide-react";
+
+type SubMenuItem = {
+  label: string;
+  href: string;
+  permission: string;
+  icon: LucideIcon;
+};
+
+type MenuItem =
+  | {
+      label: string;
+      href: string;
+      permission: string;
+      icon: LucideIcon;
+      children?: never;
+    }
+  | {
+      label: string;
+      icon: LucideIcon;
+      children: SubMenuItem[];
+      href?: never;
+      permission?: never;
+    };
+
+const menuItems: MenuItem[] = [
+  {
+    label: "Dashboard",
+    href: "/",
+    permission: "dashboard.view",
+    icon: LayoutDashboard,
+  },
+  {
+    label: "Portal Guru & PIC",
+    href: "/portal-internal",
+    permission: "portal_internal.view",
+    icon: ClipboardCheck,
+  },
+  {
+    label: "Pengelolaan Pengguna",
+    href: "/pengguna",
+    permission: "pengguna.view",
+    icon: UserCog,
+  },
+  {
+    label: "Stakeholder",
+    href: "/stakeholder",
+    permission: "stakeholder.view",
+    icon: Users,
+  },
+  {
+    label: "Mitra & Media",
+    href: "/mitra",
+    permission: "stakeholder.view",
+    icon: Handshake,
+  },
+  {
+    label: "Relasi & Donatur",
+    href: "/relasi-stakeholder",
+    permission: "interaksi.view",
+    icon: CalendarClock,
+  },
+  {
+    label: "Prospek PPDB",
+    href: "/prospek",
+    permission: "interaksi.view",
+    icon: UserPlus,
+  },
+  {
+    label: "Interaksi",
+    href: "/interaksi",
+    permission: "interaksi.view",
+    icon: MessagesSquare,
+  },
+  {
+    label: "Masukan",
+    href: "/masukan",
+    permission: "masukan.view",
+    icon: Inbox,
+  },
+  {
+    label: "Kegiatan",
+    icon: CalendarDays,
+    children: [
+      {
+        label: "Daftar Kegiatan",
+        href: "/kegiatan",
+        permission: "kegiatan.view",
+        icon: ListTodo,
+      },
+      {
+        label: "Perencanaan Kegiatan",
+        href: "/perencanaan-kegiatan",
+        permission: "perencanaan.view",
+        icon: ClipboardList,
+      },
+      {
+        label: "Kalender Agenda",
+        href: "/kalender",
+        permission: "perencanaan.view",
+        icon: Calendar,
+      },
+    ],
+  },
+  {
+    label: "Survei",
+    href: "/survei",
+    permission: "survei.view",
+    icon: BarChart3,
+  },
+  {
+    label: "Publikasi",
+    href: "/publikasi",
+    permission: "publikasi.view",
+    icon: Megaphone,
+  },
+  {
+    label: "Live Chat",
+    href: "/live-chat",
+    permission: "chat.view",
+    icon: MessageCircle,
+  },
+  {
+    label: "Laporan",
+    href: "/laporan",
+    permission: "laporan.view",
+    icon: FileBarChart2,
+  },
+];
+
+export default function AppSidebar() {
+  const pathname = usePathname();
+  const router = useRouter();
+
+  const [permissions, setPermissions] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchUserData = async () => {
+      try {
+        const response = await fetch("http://localhost:8000/api/user", {
+          credentials: "include",
+          headers: { Accept: "application/json" },
+        });
+
+        if (response.status === 401) {
+          router.replace("/login");
+          return;
+        }
+
+        if (!response.ok) {
+          throw new Error("Gagal mengambil permission pengguna.");
+        }
+
+        const data = await response.json();
+        setPermissions(data.permissions ?? []);
+      } catch (error) {
+        console.error("Gagal mengambil data user:", error);
+        setPermissions([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchUserData();
+  }, [router]);
+
+  const hasPermission = (permission: string) => permissions.includes(permission);
+
+  const visibleMenuItems = menuItems
+    .map((item) => {
+      if (item.children) {
+        return {
+          ...item,
+          children: item.children.filter((child) => hasPermission(child.permission)),
+        };
+      }
+      return item;
+    })
+    .filter((item) => (item.children ? item.children.length > 0 : hasPermission(item.permission)));
+
+  return (
+    <aside className="w-full shrink-0 border-b border-slate-200 bg-white md:min-h-screen md:w-64 md:border-b-0 md:border-r">
+      <nav className="flex gap-2 overflow-x-auto p-4 md:flex-col">
+        <p className="hidden px-3 pb-2 text-xs font-semibold uppercase tracking-wider text-slate-400 md:block">
+          Menu Utama
+        </p>
+
+        {loading ? (
+          <p className="px-3 py-2 text-sm text-slate-400">Memuat menu...</p>
+        ) : (
+          visibleMenuItems.map((item) => {
+            if (item.children) {
+              const parentActive = item.children.some(
+                (child) => pathname === child.href || pathname.startsWith(`${child.href}/`)
+              );
+
+              return (
+                <div key={item.label}>
+                  <div
+                    className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold ${
+                      parentActive ? "text-slate-900" : "text-slate-600"
+                    }`}
+                  >
+                    <item.icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                    <span>{item.label}</span>
+                  </div>
+
+                  <div className="ml-3 flex flex-col gap-1 border-l border-slate-200 pl-3">
+                    {item.children.map((child) => {
+                      const active = pathname === child.href || pathname.startsWith(`${child.href}/`);
+
+                      return (
+                        <Link
+                          key={child.href}
+                          href={child.href}
+                          className={`flex items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm transition ${
+                            active
+                              ? "bg-slate-900 font-medium text-white"
+                              : "text-slate-600 hover:bg-slate-100"
+                          }`}
+                        >
+                          <child.icon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                          <span>{child.label}</span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            }
+
+            const active =
+              pathname === item.href ||
+              (item.href !== "/" && pathname.startsWith(`${item.href}/`));
+
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+                  active ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"
+                }`}
+              >
+                <item.icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })
+        )}
+      </nav>
+    </aside>
+  );
+}

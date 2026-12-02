@@ -1,0 +1,509 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+
+class MasterDataService
+{
+    protected string $baseUrl;
+    protected string $token;
+
+    // TTL cache (menit)
+    protected int $cacheTtl = 10;
+
+    public function __construct()
+    {
+        $this->baseUrl = rtrim(config('services.mdm.base_url'), '/');
+        $this->token   = config('services.mdm.token');
+    }
+
+    // ─── Core fetch dengan cache & graceful fallback ──────────
+
+    /**
+     * Fetch satu halaman dari MDM. Mengembalikan array data atau [] bila gagal.
+     */
+    private function fetchPage(string $endpoint, array $params = []): array
+    {
+        try {
+            $response = Http::acceptJson()
+                ->withToken($this->token)
+                ->timeout(10)
+                ->retry(2, 500)
+                ->get("{$this->baseUrl}/{$endpoint}", $params);
+
+            if (!$response->successful()) {
+                Log::warning("MDM {$endpoint}: HTTP {$response->status()}");
+                return [];
+            }
+
+            return $response->json() ?? [];
+        } catch (\Throwable $e) {
+            Log::warning("MDM {$endpoint} error: {$e->getMessage()}");
+            return [];
+        }
+    }
+
+    /**
+     * Ambil semua halaman (autopaginate). Data dikembalikan dari cache jika tersedia.
+     */
+    private function getAllPages(string $endpoint, array $extraParams = []): array
+    {
+        $cacheKey = "mdm:{$endpoint}:" . md5(json_encode($extraParams));
+
+        $cached = Cache::get($cacheKey);
+        if (is_array($cached) && !empty($cached)) {
+            return $cached;
+        }
+
+        $allData  = [];
+        $page     = 1;
+        $lastPage = 1;
+
+        do {
+            $result = $this->fetchPage($endpoint, array_merge($extraParams, ['page' => $page]));
+
+            if (empty($result)) {
+                break;
+            }
+
+            // Support format { data: [...], meta: { last_page: N } }
+            // maupun format { data: [...], last_page: N }
+            $records  = $result['data'] ?? [];
+            $lastPage = $result['meta']['last_page'] ?? $result['last_page'] ?? 1;
+
+            $allData = array_merge($allData, $records);
+            $page++;
+
+        } while ($page <= $lastPage);
+
+        // Hanya cache jika data berhasil diambil (jangan cache hasil kosong akibat error/timeout MDM)
+        if (!empty($allData)) {
+            Cache::put($cacheKey, $allData, now()->addMinutes($this->cacheTtl));
+        }
+
+        return $allData;
+    }
+
+    /**
+     * Invalidasi cache untuk endpoint tertentu.
+     */
+    public function forgetCache(string $endpoint, array $extraParams = []): void
+    {
+        Cache::forget("mdm:{$endpoint}:" . md5(json_encode($extraParams)));
+    }
+
+    // ─── Public API ───────────────────────────────────────────
+
+    /**
+     * Semua orang tua (dari MDM).
+     */
+    public function getOrangTua(): array
+    {
+        return $this->getAllPages('orang-tua');
+    }
+
+    /**
+     * Orang tua berdasarkan unit_id (filter sisi klien karena MDM mungkin tak support query).
+     */
+    public function getOrangTuaByUnit(int $unitId): array
+    {
+        $parentIds = collect($this->getSiswa())
+            ->where('unit_id', $unitId)
+            ->pluck('orang_tua_id')
+            ->filter()
+            ->unique();
+
+        return collect($this->getOrangTua())
+            ->filter(fn ($item) => $parentIds->contains($item['id'] ?? null)
+                || ($item['unit_id'] ?? null) == $unitId
+                || collect($item['unit_ids'] ?? [])->contains($unitId)
+                || collect($item['siswa'] ?? [])->pluck('unit_id')->contains($unitId)
+            )
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Semua siswa.
+     */
+    public function getSiswa(): array
+    {
+        return $this->getAllPages('siswa');
+    }
+
+    /**
+     * Siswa berdasarkan unit_id.
+     */
+    public function getSiswaByUnit(int $unitId): array
+    {
+        return collect($this->getSiswa())
+            ->where('unit_id', $unitId)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Semua karyawan (aktif maupun tidak).
+     */
+    public function getKaryawan(): array
+    {
+        return $this->getAllPages('karyawan');
+    }
+
+    /**
+     * Karyawan aktif saja.
+     */
+    public function getKaryawanAktif(): array
+    {
+        return collect($this->getKaryawan())
+            ->where('is_aktif', true)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Karyawan aktif per unit.
+     */
+    public function getKaryawanAktifByUnit(int $unitId): array
+    {
+        return collect($this->getKaryawanAktif())
+            ->where('unit_id', $unitId)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Satu karyawan berdasarkan ID.
+     */
+    public function findKaryawan(int $id): ?array
+    {
+        return collect($this->getKaryawan())
+            ->firstWhere('id', $id);
+    }
+
+    /**
+     * Semua unit.
+     */
+    public function getUnits(): array
+    {
+        return $this->getAllPages('units');
+    }
+
+    /**
+     * Satu unit berdasarkan ID.
+     */
+    public function findUnit(int $id): ?array
+    {
+        return collect($this->getUnits())->firstWhere('id', $id);
+    }
+
+    /**
+     * Memeriksa apakah unit_id merupakan unit Boarding School di MDM.
+     */
+    public function isBoardingUnit(?int $unitId): bool
+    {
+        if (!$unitId) {
+            return false;
+        }
+
+        $units = app()->environment('testing')
+            ? collect(Cache::get('mdm:units:' . md5('[]'), []))
+            : collect($this->getUnits());
+
+        if ($units->isNotEmpty()) {
+            $target = $units->firstWhere('id', $unitId);
+            if ($target) {
+                return strtoupper((string) ($target['kode_unit'] ?? '')) === 'BOARDING'
+                    || strtoupper((string) ($target['jenjang'] ?? '')) === 'BOARDING'
+                    || str_contains(mb_strtolower((string) ($target['nama_unit'] ?? '')), 'boarding');
+            }
+        }
+
+        return $unitId === 6;
+    }
+
+    /**
+     * Mengembalikan daftar unit_id Kepala Sekolah yang berwenang menyetujui pengajuan unit tertentu.
+     * - Playgroup, TK, SD, SMP, SMA: hanya Kepala Sekolah unit bersangkutan.
+     * - Boarding School: disesuaikan cakupan Boarding ('smp' -> SMP, 'sma' -> SMA, 'smp_sma'/null -> SMP & SMA).
+     *
+     * @return int[]
+     */
+    public function getApproverUnitIdsFor(?int $unitId, ?string $cakupanBoarding = null): array
+    {
+        if (!$unitId) {
+            return [];
+        }
+
+        $units = app()->environment('testing')
+            ? collect(Cache::get('mdm:units:' . md5('[]'), []))
+            : collect($this->getUnits());
+
+        if ($this->isBoardingUnit($unitId)) {
+            $wantedKodes = match ($cakupanBoarding) {
+                'smp'   => ['SMP'],
+                'sma'   => ['SMA'],
+                default => ['SMP', 'SMA'],
+            };
+
+            if ($units->isNotEmpty()) {
+                $ids = $units->filter(function ($u) use ($wantedKodes) {
+                    $kode = strtoupper((string) ($u['kode_unit'] ?? $u['jenjang'] ?? ''));
+                    return in_array($kode, $wantedKodes, true);
+                })->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+
+                if (!empty($ids)) {
+                    return $ids;
+                }
+            }
+
+            return match ($cakupanBoarding) {
+                'smp'   => [4],
+                'sma'   => [5],
+                default => [4, 5],
+            };
+        }
+
+        return [$unitId];
+    }
+
+    /**
+     * Daftar unit_id yang berada di bawah pengawasan seorang Kepala Sekolah (termasuk Boarding untuk Kepsek SMP & SMA).
+     *
+     * @return int[]
+     */
+    public function getSupervisedUnitIdsFor(?int $unitId): array
+    {
+        if (!$unitId) {
+            return [];
+        }
+
+        $units = app()->environment('testing')
+            ? collect(Cache::get('mdm:units:' . md5('[]'), []))
+            : collect($this->getUnits());
+
+        if ($units->isNotEmpty()) {
+            $own = $units->firstWhere('id', $unitId);
+            $kodeOwn = strtoupper((string) ($own['kode_unit'] ?? $own['jenjang'] ?? ''));
+
+            if (in_array($kodeOwn, ['SMP', 'SMA'], true)) {
+                $boardingIds = $units->filter(function ($u) {
+                    $kode = strtoupper((string) ($u['kode_unit'] ?? $u['jenjang'] ?? ''));
+                    return $kode === 'BOARDING' || str_contains(mb_strtolower((string) ($u['nama_unit'] ?? '')), 'boarding');
+                })->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+
+                return array_values(array_unique(array_merge([$unitId], $boardingIds)));
+            }
+
+            return [$unitId];
+        }
+
+        // Fallback saat MDM offline / testing terisolasi (Unit 4 SMP & Unit 5 SMA turut mengawasi Unit 6 Boarding)
+        return in_array($unitId, [4, 5], true) ? [$unitId, 6] : [$unitId];
+    }
+
+    // ─── Vendor / Mitra & Media (dari MDM) ─────────────────────
+
+    /**
+     * Semua vendor/mitra dari MDM.
+     */
+    public function getVendors(?string $kategori = null): array
+    {
+        $all = $this->getAllPages('vendor');
+        if ($kategori) {
+            $all = collect($all)->filter(function ($item) use ($kategori) {
+                return strcasecmp($item['kategori'] ?? '', $kategori) === 0;
+            })->values()->all();
+        }
+        return $all;
+    }
+
+    /**
+     * Cari satu vendor berdasarkan ID.
+     */
+    public function findVendor(int $id): ?array
+    {
+        return collect($this->getVendors())->firstWhere('id', $id);
+    }
+
+    /**
+     * Tambah data vendor / mitra baru ke MDM.
+     */
+    public function createVendor(array $data): array
+    {
+        $response = Http::acceptJson()
+            ->withToken($this->token)
+            ->timeout(10)
+            ->post("{$this->baseUrl}/vendor", $data);
+
+        $this->forgetCache('vendor');
+
+        if (!$response->successful()) {
+            throw new \RuntimeException($response->json('message') ?? 'Gagal menyimpan vendor ke MDM.');
+        }
+
+        return $response->json('data') ?? $response->json();
+    }
+
+    /**
+     * Hapus vendor dari MDM.
+     */
+    public function deleteVendor(int $id): bool
+    {
+        $response = Http::acceptJson()
+            ->withToken($this->token)
+            ->timeout(10)
+            ->delete("{$this->baseUrl}/vendor/{$id}");
+
+        $this->forgetCache('vendor');
+
+        return $response->successful();
+    }
+
+    // ─── Stakeholder (gabungan OrangTua + Siswa + pihak lain) ─
+
+    /**
+     * Semua stakeholder yang dapat digunakan oleh Modul Humas.
+     * Mengembalikan koleksi dengan field standar:
+     *   id, tipe (orang_tua|siswa), nama, unit_ids, unit_id, email, telepon
+     */
+    public function getStakeholders(?int $unitId = null): array
+    {
+        $siswaRaw = $this->getSiswa();
+        $siswaByParent = collect($siswaRaw)->groupBy('orang_tua_id');
+
+        $orangTua = collect($this->getOrangTua())->map(
+            fn ($item) => $this->normalizeOrangTua($item, $siswaByParent->get($item['id'] ?? null, collect())->all())
+        );
+        $siswa = collect($siswaRaw)->map(fn ($item) => $this->normalizeSiswa($item));
+
+        $all = $orangTua->merge($siswa);
+
+        if ($unitId !== null) {
+            $all = $all->filter(fn($item) =>
+                in_array($unitId, $item['unit_ids'] ?? []) ||
+                ($item['unit_id'] ?? null) == $unitId
+            );
+        }
+
+        return $all->values()->all();
+    }
+
+    /**
+     * Cari satu stakeholder (orang_tua atau siswa) berdasarkan tipe + ID.
+     */
+    public function findStakeholder(string $tipe, int $id): ?array
+    {
+        if ($tipe === 'orang_tua') {
+            $item = collect($this->getOrangTua())->firstWhere('id', $id);
+            if (!$item) {
+                return null;
+            }
+
+            $anak = collect($this->getSiswa())
+                ->where('orang_tua_id', $id)
+                ->values()
+                ->all();
+
+            return $this->normalizeOrangTua($item, $anak);
+        }
+
+        if ($tipe === 'siswa') {
+            $item = collect($this->getSiswa())->firstWhere('id', $id);
+            return $item ? $this->normalizeSiswa($item) : null;
+        }
+
+        return null;
+    }
+
+    // ─── Normalizers ─────────────────────────────────────────
+
+    private function normalizeOrangTua(array $item, array $anak = []): array
+    {
+        // MDM tidak mengirim daftar siswa di payload orang tua.
+        // Unit diambil dari siswa yang orang_tua_id-nya sama, atau dari relasi siswa bila ada.
+        $sumberAnak = $anak !== [] ? $anak : ($item['siswa'] ?? []);
+        $unitIds = collect($sumberAnak)
+            ->pluck('unit_id')
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        return [
+            'id'       => $item['id'],
+            'tipe'     => 'orang_tua',
+            'label'    => 'Orang Tua / Wali',
+            'nama'     => $this->namaOrangTua($item),
+            'email'    => $item['email'] ?? null,
+            'telepon'  => $item['telepon'] ?? $item['no_hp'] ?? null,
+            'unit_id'  => $unitIds[0] ?? null,
+            'unit_ids' => $unitIds,
+            'detail'   => $item,
+        ];
+    }
+
+    private function namaOrangTua(array $item): string
+    {
+        if (!empty($item['nama_wali'])) {
+            return $item['nama_wali'];
+        }
+
+        if (!empty($item['nama'])) {
+            return $item['nama'];
+        }
+
+        if (!empty($item['name'])) {
+            return $item['name'];
+        }
+
+        $parts = array_values(array_filter([
+            $item['nama_ayah'] ?? null,
+            $item['nama_ibu'] ?? null,
+        ]));
+
+        return $parts !== [] ? implode(' & ', $parts) : '(Tanpa Nama)';
+    }
+
+    private function normalizeSiswa(array $item): array
+    {
+        $orangTua = $item['orang_tua'] ?? [];
+
+        return [
+            'id'       => $item['id'],
+            'tipe'     => 'siswa',
+            'label'    => 'Siswa',
+            'nama'     => $item['nama_lengkap']
+                ?? $item['nama_panggilan']
+                ?? $item['nama']
+                ?? $item['name']
+                ?? '(Tanpa Nama)',
+            'email'    => $item['email'] ?? ($orangTua['email'] ?? null),
+            'telepon'  => $item['no_hp'] ?? $item['telepon'] ?? ($orangTua['telepon'] ?? null),
+            'unit_id'  => $item['unit_id'] ?? null,
+            'unit_ids' => array_filter([$item['unit_id'] ?? null]),
+            'detail'   => $item,
+        ];
+    }
+
+    // ─── Health check ─────────────────────────────────────────
+
+    /**
+     * Cek apakah MDM sedang dapat dihubungi.
+     */
+    public function isAvailable(): bool
+    {
+        try {
+            $r = Http::acceptJson()
+                ->withToken($this->token)
+                ->timeout(5)
+                ->get("{$this->baseUrl}/units", ['page' => 1]);
+            return $r->successful();
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+}
