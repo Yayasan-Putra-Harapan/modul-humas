@@ -24,6 +24,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+
 type SubMenuItem = {
   label: string;
   href: string;
@@ -162,7 +164,7 @@ export default function AppSidebar() {
   useEffect(() => {
     const fetchUserData = async () => {
       try {
-        const response = await fetch("http://localhost:8000/api/user", {
+        const response = await fetch(`${API}/api/user`, {
           credentials: "include",
           headers: { Accept: "application/json" },
         });

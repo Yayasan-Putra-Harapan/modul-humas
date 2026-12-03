@@ -1,0 +1,38 @@
+services:
+  app-humas-api:
+    image: ghcr.io/yayasan-putra-harapan/modul-humas-backend:latest
+    container_name: app_humas_api
+    restart: unless-stopped
+    env_file:
+      - .env.backend
+    volumes:
+      - ./.env.backend:/var/www/html/.env
+      - humas_storage_data:/var/www/html/storage/app/public
+    networks:
+      - web-gateway
+      - db-network
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
+
+  app-humas-web:
+    image: ghcr.io/yayasan-putra-harapan/modul-humas-frontend:latest
+    container_name: app_humas_web
+    restart: unless-stopped
+    depends_on:
+      - app-humas-api
+    environment:
+      - NODE_ENV=production
+    networks:
+      - web-gateway
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
+
+volumes:
+  humas_storage_data:
+    name: humas_storage_data
+
+networks:
+  web-gateway:
+    external: true
+  db-network:
+    external: true

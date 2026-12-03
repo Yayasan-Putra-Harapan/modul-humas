@@ -23,6 +23,8 @@ import {
   ClipboardCheck,
 } from "lucide-react";
 
+const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+
 type User = {
   id: number;
   name: string;
@@ -114,7 +116,7 @@ export default function Home() {
   useEffect(() => {
     async function loadDashboard() {
       try {
-        const userRes = await fetch("http://localhost:8000/api/user", {
+        const userRes = await fetch(`${API}/api/user`, {
           method: "GET",
           credentials: "include",
           headers: { Accept: "application/json" },
@@ -132,7 +134,7 @@ export default function Home() {
         const userData = await userRes.json();
         setUser(userData);
 
-        const dashRes = await fetch("http://localhost:8000/api/dashboard", {
+        const dashRes = await fetch(`${API}/api/dashboard`, {
           method: "GET",
           credentials: "include",
           headers: { Accept: "application/json" },

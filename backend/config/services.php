@@ -36,8 +36,8 @@ return [
     ],
 
     'mdm' => [
-        'base_url' => env('MDM_API_BASE_URL'),
-        'token' => env('MDM_API_TOKEN'),
+        'base_url' => env('MDM_API_BASE_URL', ''),
+        'token' => env('MDM_API_TOKEN', ''),
     ],
 
     'wali_murid' => [

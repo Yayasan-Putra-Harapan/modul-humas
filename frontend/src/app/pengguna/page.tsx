@@ -4,6 +4,8 @@ import AppSidebar from "@/components/app-sidebar";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
+const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+
 type Karyawan = {
   id: number;
   nip: string | null;
@@ -78,7 +80,7 @@ export default function PenggunaPage() {
       setError("");
 
       const response = await fetch(
-        "http://localhost:8000/api/pengguna/karyawan-aktif",
+        `${API}/api/pengguna/karyawan-aktif`,
         {
           method: "GET",
           credentials: "include",
@@ -188,8 +190,8 @@ export default function PenggunaPage() {
 
       const url =
         mode === "create"
-          ? "http://localhost:8000/api/pengguna/buat-akun"
-          : `http://localhost:8000/api/pengguna/${selectedKaryawan.user_id}/role`;
+          ? `${API}/api/pengguna/buat-akun`
+          : `${API}/api/pengguna/${selectedKaryawan.user_id}/role`;
 
       const method = mode === "create" ? "POST" : "PUT";
       const body =
@@ -249,7 +251,7 @@ export default function PenggunaPage() {
     setSuccess("");
     try {
       const response = await fetch(
-        `http://localhost:8000/api/pengguna/${item.user_id}/toggle-akses`,
+        `${API}/api/pengguna/${item.user_id}/toggle-akses`,
         {
           method: "PUT",
           credentials: "include",

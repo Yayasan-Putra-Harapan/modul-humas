@@ -6,6 +6,8 @@ import { useEffect, useState } from "react";
 import { Download, ArrowRight } from "lucide-react";
 import { useMdmUnits } from "@/lib/use-mdm-units";
 
+const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+
 type User = {
   name: string;
   role: string;
@@ -68,7 +70,7 @@ export default function LaporanPage() {
   const [ringkasan, setRingkasan] = useState<Ringkasan | null>(null);
 
   useEffect(() => {
-    fetch("http://localhost:8000/api/user", {
+    fetch(`${API}/api/user`, {
       credentials: "include",
       headers: { Accept: "application/json" },
     })
@@ -78,7 +80,7 @@ export default function LaporanPage() {
       })
       .catch(() => {});
 
-    fetch("http://localhost:8000/api/laporan/ringkasan", {
+    fetch(`${API}/api/laporan/ringkasan`, {
       credentials: "include",
       headers: { Accept: "application/json" },
     })
@@ -93,7 +95,7 @@ export default function LaporanPage() {
 
   const handleExport = (kategori: string) => {
     window.open(
-      `http://localhost:8000/api/laporan/export?kategori=${encodeURIComponent(kategori)}`,
+      `${API}/api/laporan/export?kategori=${encodeURIComponent(kategori)}`,
       "_blank"
     );
   };
