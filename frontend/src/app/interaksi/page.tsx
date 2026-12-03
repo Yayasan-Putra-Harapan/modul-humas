@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Plus, Eye, MessagesSquare, Calendar, Search } from "lucide-react";
 import { useMdmUnits } from "@/lib/use-mdm-units";
 import { formatTanggalWaktu } from "@/lib/format-date";
+import { fetchCurrentUser } from "@/lib/current-user";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -55,8 +56,7 @@ export default function InteraksiPage() {
 
   useEffect(() => {
     Promise.all([
-      fetch(`${API}/api/user`, { credentials: "include", headers: { Accept: "application/json" } })
-        .then((r) => (r.ok ? r.json() : null)),
+      fetchCurrentUser(),
       fetch(`${API}/api/interaksi`, { credentials: "include", headers: { Accept: "application/json" } })
         .then((r) => (r.ok ? r.json() : null)),
     ])

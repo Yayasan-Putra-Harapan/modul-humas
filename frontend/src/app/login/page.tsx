@@ -17,6 +17,7 @@ import {
   Newspaper,
   User,
 } from "lucide-react";
+import { setCurrentUserCache } from "@/lib/current-user";
 
 // Kalimat yang berganti otomatis di panel kiri
 const TAGLINES = [
@@ -184,7 +185,8 @@ export default function LoginPage() {
         throw new Error("Gagal mengambil informasi pengguna.");
       }
 
-      await userResponse.json();
+      const userData = await userResponse.json();
+      setCurrentUserCache(userData);
 
       // 5. Tampilkan status berhasil sebentar sebelum pindah halaman.
       setSuccess(true);

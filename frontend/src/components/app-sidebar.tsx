@@ -23,8 +23,11 @@ import {
   CalendarClock,
   type LucideIcon,
 } from "lucide-react";
-
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+import {
+  clearCurrentUserCache,
+  fetchCurrentUserWithStatus,
+  getCachedCurrentUser,
+} from "@/lib/current-user";
 
 type SubMenuItem = {
   label: string;
@@ -158,37 +161,46 @@ export default function AppSidebar() {
   const pathname = usePathname();
   const router = useRouter();
 
-  const [permissions, setPermissions] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [permissions, setPermissions] = useState<string[]>(
+    () => getCachedCurrentUser()?.permissions ?? []
+  );
+  const [loading, setLoading] = useState(() => !getCachedCurrentUser());
 
   useEffect(() => {
-    const fetchUserData = async () => {
-      try {
-        const response = await fetch(`${API}/api/user`, {
-          credentials: "include",
-          headers: { Accept: "application/json" },
-        });
+    let active = true;
 
-        if (response.status === 401) {
+    const fetchUserData = async () => {
+      const cached = getCachedCurrentUser();
+      if (cached) {
+        setPermissions(cached.permissions ?? []);
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const { status, user } = await fetchCurrentUserWithStatus();
+        if (!active) return;
+
+        if (status === 401) {
+          clearCurrentUserCache();
           router.replace("/login");
           return;
         }
 
-        if (!response.ok) {
-          throw new Error("Gagal mengambil permission pengguna.");
-        }
-
-        const data = await response.json();
-        setPermissions(data.permissions ?? []);
+        setPermissions(user?.permissions ?? []);
       } catch (error) {
         console.error("Gagal mengambil data user:", error);
-        setPermissions([]);
+        if (active) setPermissions([]);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
     fetchUserData();
+
+    return () => {
+      active = false;
+    };
   }, [router]);
 
   const hasPermission = (permission: string) => permissions.includes(permission);

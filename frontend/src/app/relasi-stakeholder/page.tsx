@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useMdmUnits } from "@/lib/use-mdm-units";
 import { formatTanggalWaktu } from "@/lib/format-date";
+import { fetchCurrentUser } from "@/lib/current-user";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -132,9 +133,7 @@ export default function RelasiStakeholderPage() {
 
   useEffect(() => {
     Promise.all([
-      fetch(`${API}/api/user`, { credentials: "include", headers: { Accept: "application/json" } }).then((r) =>
-        r.ok ? r.json() : null
-      ),
+      fetchCurrentUser(),
       fetch(`${API}/api/mitra`, { credentials: "include", headers: { Accept: "application/json" } }).then((r) =>
         r.ok ? r.json() : null
       ),

@@ -3,6 +3,7 @@
 import AppSidebar from "@/components/app-sidebar";
 import { useEffect, useState, useCallback } from "react";
 import { Plus, Search, Handshake, Trash2, Database, Building2 } from "lucide-react";
+import { fetchCurrentUser } from "@/lib/current-user";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -72,8 +73,7 @@ export default function MitraPage() {
   }, [search, kategori]);
 
   useEffect(() => {
-    fetch(`${API}/api/user`, { credentials: "include", headers: { Accept: "application/json" } })
-      .then((r) => (r.ok ? r.json() : null))
+    fetchCurrentUser()
       .then((u) => setPermissions(u?.permissions ?? []));
   }, []);
 

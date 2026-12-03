@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import AppSidebar from "@/components/app-sidebar";
 import Link from "next/link";
 import { History, Sparkles, ListChecks, Plus, Trash2 } from "lucide-react";
+import { fetchCurrentUser } from "@/lib/current-user";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -78,7 +79,7 @@ export default function TambahPerencanaanPage() {
 
   useEffect(() => {
     Promise.all([
-      fetch(`${API}/api/user`, { credentials: "include", headers: { Accept: "application/json" } }).then((r) => (r.ok ? r.json() : null)),
+      fetchCurrentUser(),
       fetch(`${API}/api/perencanaan/referensi-tahun-lalu?tahun_sekarang=${tahun}`, { credentials: "include", headers: { Accept: "application/json" } }).then((r) => (r.ok ? r.json() : null)),
       fetch(`${API}/api/karyawan-aktif`, { credentials: "include", headers: { Accept: "application/json" } }).then((r) => (r.ok ? r.json() : null)),
       fetch(`${API}/api/mdm/units`, { credentials: "include", headers: { Accept: "application/json" } }).then((r) => (r.ok ? r.json() : null)),

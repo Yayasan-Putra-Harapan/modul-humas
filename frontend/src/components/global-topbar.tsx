@@ -5,6 +5,11 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Bell, Building2, LogOut } from "lucide-react";
 import { useMdmUnits } from "@/lib/use-mdm-units";
+import {
+  clearCurrentUserCache,
+  fetchCurrentUser,
+  getCachedCurrentUser,
+} from "@/lib/current-user";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -33,7 +38,7 @@ export default function GlobalTopBar() {
   const router = useRouter();
   const { getUnitName } = useMdmUnits();
 
-  const [user, setUser] = useState<UserInfo | null>(null);
+  const [user, setUser] = useState<UserInfo | null>(() => getCachedCurrentUser());
   const [loggingOut, setLoggingOut] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifs, setNotifs] = useState<
@@ -60,23 +65,34 @@ export default function GlobalTopBar() {
   useEffect(() => {
     if (isAuthPage) return;
 
-    fetch(`${API}/api/user`, {
-      credentials: "include",
-      headers: { Accept: "application/json" },
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data) {
-          setUser(data);
-          if ((data.permissions ?? []).includes("notifikasi.view")) {
-            loadNotif();
-          }
-        }
-      })
-      .catch(() => {});
-  }, [pathname, isAuthPage]);
+    let active = true;
 
-  if (isAuthPage) return null;
+    fetchCurrentUser().then((data) => {
+      if (!active) return;
+      if (data) {
+        setUser(data);
+        if ((data.permissions ?? []).includes("notifikasi.view")) {
+          loadNotif();
+        }
+      } else {
+        setUser(null);
+      }
+    });
+
+    const intervalId = setInterval(() => {
+      const current = getCachedCurrentUser();
+      if (current?.permissions?.includes("notifikasi.view")) {
+        loadNotif();
+      }
+    }, 60000);
+
+    return () => {
+      active = false;
+      clearInterval(intervalId);
+    };
+  }, [isAuthPage]);
+
+  if (isAuthPage || !user) return null;
 
   async function handleLogout() {
     setLoggingOut(true);
@@ -98,6 +114,10 @@ export default function GlobalTopBar() {
         },
       });
 
+      clearCurrentUserCache();
+      setUser(null);
+      setNotifs([]);
+      setUnreadCount(0);
       router.replace("/login");
       router.refresh();
     } catch {

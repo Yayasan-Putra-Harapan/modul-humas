@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Download, ArrowRight } from "lucide-react";
 import { useMdmUnits } from "@/lib/use-mdm-units";
+import { fetchCurrentUser } from "@/lib/current-user";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -70,11 +71,7 @@ export default function LaporanPage() {
   const [ringkasan, setRingkasan] = useState<Ringkasan | null>(null);
 
   useEffect(() => {
-    fetch(`${API}/api/user`, {
-      credentials: "include",
-      headers: { Accept: "application/json" },
-    })
-      .then((res) => (res.ok ? res.json() : null))
+    fetchCurrentUser()
       .then((data) => {
         if (data) setUser(data);
       })

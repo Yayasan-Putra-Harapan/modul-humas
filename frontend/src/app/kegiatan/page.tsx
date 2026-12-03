@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Plus, Search, Eye, CalendarDays, CheckCircle2, Clock } from "lucide-react";
 import { useMdmUnits } from "@/lib/use-mdm-units";
 import { formatTanggal } from "@/lib/format-date";
+import { fetchCurrentUser } from "@/lib/current-user";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -40,8 +41,7 @@ export default function KegiatanPage() {
 
   useEffect(() => {
     Promise.all([
-      fetch(`${API}/api/user`, { credentials: "include", headers: { Accept: "application/json" } })
-        .then((r) => (r.ok ? r.json() : null)),
+      fetchCurrentUser(),
       fetch(`${API}/api/perencanaan`, { credentials: "include", headers: { Accept: "application/json" } })
         .then((r) => (r.ok ? r.json() : null)),
     ])

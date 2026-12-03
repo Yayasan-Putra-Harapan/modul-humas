@@ -4,6 +4,7 @@ import AppSidebar from "@/components/app-sidebar";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { fetchCurrentUser } from "@/lib/current-user";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -47,7 +48,7 @@ export default function TambahInteraksiPage() {
 
   useEffect(() => {
     Promise.all([
-      fetch(`${API}/api/user`, { credentials: "include", headers: { Accept: "application/json" } }).then((r) => (r.ok ? r.json() : null)),
+      fetchCurrentUser(),
       fetch(`${API}/api/stakeholder?per_page=100`, { credentials: "include", headers: { Accept: "application/json" } }).then((r) => (r.ok ? r.json() : null)),
       fetch(`${API}/api/mdm/units`, { credentials: "include", headers: { Accept: "application/json" } }).then((r) => (r.ok ? r.json() : null)),
     ]).then(([u, s, un]) => {

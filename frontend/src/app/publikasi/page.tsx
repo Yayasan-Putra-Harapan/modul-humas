@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Plus, Search, Eye, Megaphone, Clock, CheckCircle2 } from "lucide-react";
 import { useMdmUnits } from "@/lib/use-mdm-units";
+import { fetchCurrentUser } from "@/lib/current-user";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -46,8 +47,7 @@ export default function PublikasiPage() {
 
   useEffect(() => {
     Promise.all([
-      fetch(`${API}/api/user`, { credentials: "include", headers: { Accept: "application/json" } })
-        .then((r) => (r.ok ? r.json() : null)),
+      fetchCurrentUser(),
       fetch(`${API}/api/publikasi`, { credentials: "include", headers: { Accept: "application/json" } })
         .then((r) => (r.ok ? r.json() : null)),
     ])

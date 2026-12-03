@@ -7,6 +7,11 @@ import { useRouter } from "next/navigation";
 import { useMdmUnits } from "@/lib/use-mdm-units";
 import { formatTanggal, formatTanggalWaktu } from "@/lib/format-date";
 import {
+  clearCurrentUserCache,
+  fetchCurrentUserWithStatus,
+  getCachedCurrentUser,
+} from "@/lib/current-user";
+import {
   MessagesSquare,
   Inbox,
   CalendarCheck,
@@ -109,49 +114,54 @@ export default function Home() {
   const router = useRouter();
   const { getUnitName } = useMdmUnits();
 
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<User | null>(() => getCachedCurrentUser());
   const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
+
     async function loadDashboard() {
       try {
-        const userRes = await fetch(`${API}/api/user`, {
-          method: "GET",
-          credentials: "include",
-          headers: { Accept: "application/json" },
-        });
+        const [userResult, dashRes] = await Promise.all([
+          fetchCurrentUserWithStatus(),
+          fetch(`${API}/api/dashboard`, {
+            method: "GET",
+            credentials: "include",
+            headers: { Accept: "application/json" },
+          }),
+        ]);
 
-        if (userRes.status === 401) {
+        if (!active) return;
+
+        if (userResult.status === 401 || dashRes.status === 401) {
+          clearCurrentUserCache();
           router.replace("/login");
           return;
         }
 
-        if (!userRes.ok) {
+        if (!userResult.user) {
           throw new Error("Gagal mengambil data user.");
         }
 
-        const userData = await userRes.json();
-        setUser(userData);
-
-        const dashRes = await fetch(`${API}/api/dashboard`, {
-          method: "GET",
-          credentials: "include",
-          headers: { Accept: "application/json" },
-        });
+        setUser(userResult.user);
 
         if (dashRes.ok) {
           const dashData = await dashRes.json();
-          setDashboardData(dashData);
+          if (active) setDashboardData(dashData);
         }
       } catch (error) {
         console.error("Gagal memuat dashboard:", error);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
 
     loadDashboard();
+
+    return () => {
+      active = false;
+    };
   }, [router]);
 
   const roleKey = user?.roles?.[0] || user?.role || "";
@@ -280,6 +290,17 @@ export default function Home() {
       iconBg: "bg-emerald-50 text-emerald-600",
     },
   ];
+
+  if (!user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+        <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3.5 text-sm font-medium text-slate-600 shadow-sm">
+          <div className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-slate-900" />
+          <span>Memeriksa sesi...</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 md:flex">
