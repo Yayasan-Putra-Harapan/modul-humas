@@ -3,8 +3,6 @@ services:
     image: ghcr.io/yayasan-putra-harapan/modul-humas-backend:latest
     container_name: app_humas_api
     restart: unless-stopped
-    env_file:
-      - .env.backend
     volumes:
       - ./.env.backend:/var/www/html/.env
       - humas_storage_data:/var/www/html/storage/app/public
