@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Database\Seeders\AdminModulSeeder;
 use Database\Seeders\RoleSeeder;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RolePermissionSeeder;
@@ -57,4 +58,24 @@ test('users can logout', function () {
 
     $this->assertGuest();
     $response->assertRedirect('/');
+});
+
+test('admin modul seeder creates default admin account idempotently and can login locally', function () {
+    $this->seed(AdminModulSeeder::class);
+    $this->seed(AdminModulSeeder::class);
+
+    expect(User::where('email', 'admin.humas@yayasan.ac.id')->count())->toBe(1);
+
+    $admin = User::where('email', 'admin.humas@yayasan.ac.id')->first();
+    expect($admin->hasRole('admin_modul'))->toBeTrue()
+        ->and($admin->akses_aktif)->toBeTrue();
+
+    $response = $this->postJson('/login', [
+        'login'    => 'admin.humas@yayasan.ac.id',
+        'password' => '12345678',
+    ]);
+
+    $response->assertStatus(200)
+        ->assertJsonPath('user.email', 'admin.humas@yayasan.ac.id');
+    $this->assertAuthenticatedAs($admin);
 });
