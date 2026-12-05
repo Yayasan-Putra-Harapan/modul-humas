@@ -8,6 +8,7 @@ use App\Models\ChatSession;
 use App\Models\Interaksi;
 use App\Models\Masukan;
 use App\Models\User;
+use App\Services\WaliMuridWebhookService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -158,6 +159,7 @@ class LiveChatController extends Controller
 
         $message = ChatMessage::create([
             'chat_session_id' => $chatSession->id,
+            'external_msg_id' => 'M-' . strtoupper((string) Str::ulid()),
             'sender_type'     => 'humas',
             'sender_user_id'  => $user->id,
             'sender_name'     => $user->name,
@@ -171,11 +173,20 @@ class LiveChatController extends Controller
             'last_message_at'  => now(),
         ]);
 
+        Masukan::where('tiket_wali_murid_id', $chatSession->kode_sesi)
+            ->where('status_masukan', 'baru')
+            ->update(['status_masukan' => 'diproses']);
+
         // Sinkronkan isi percakapan terbaru ke Interaksi
         $chatSession->syncToInteraksi($user->id);
 
-        // Kirim notifikasi balasan ke Modul Wali Murid jika WALI_MURID_API_BASE_URL dikonfigurasi
-        $this->notifyWaliMurid($chatSession, $message);
+        // Kirim notifikasi balasan ke Portal Wali Murid (Webhook HMAC v1 atau endpoint legacy)
+        $webhook = app(WaliMuridWebhookService::class);
+        if ($webhook->isPortalWalmurSession($chatSession)) {
+            $webhook->sendChatMessage($chatSession, $message);
+        } else {
+            $this->notifyWaliMurid($chatSession, $message);
+        }
 
         return response()->json([
             'status'  => 'success',
@@ -265,14 +276,35 @@ class LiveChatController extends Controller
             'last_message_at' => now(),
         ]);
 
+        $penutup = "Sesi percakapan ditutup oleh {$user->name}.";
+
         ChatMessage::create([
             'chat_session_id' => $chatSession->id,
             'sender_type'     => 'sistem',
             'sender_user_id'  => $user->id,
             'sender_name'     => 'Sistem',
-            'pesan'           => "Sesi percakapan ditutup oleh {$user->name}.",
+            'pesan'           => $penutup,
             'is_read'         => true,
         ]);
+
+        $masukan = Masukan::where('tiket_wali_murid_id', $chatSession->kode_sesi)->first();
+        if ($masukan) {
+            $masukan->update(['status_masukan' => 'selesai']);
+            if ($masukan->interaksi) {
+                $masukan->interaksi->update(['status' => 'selesai']);
+            }
+        }
+
+        $webhook = app(WaliMuridWebhookService::class);
+        if ($webhook->isPortalWalmurSession($chatSession)) {
+            $webhook->sendTicketUpdate(
+                $chatSession->kode_sesi,
+                'CLOSE-' . $chatSession->id . '-' . now()->timestamp,
+                $penutup,
+                'selesai',
+                now()
+            );
+        }
 
         return response()->json([
             'status'  => 'success',

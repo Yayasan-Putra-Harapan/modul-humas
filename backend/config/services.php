@@ -41,8 +41,10 @@ return [
     ],
 
     'wali_murid' => [
-        'base_url' => env('WALI_MURID_API_BASE_URL'),
-        'token' => env('WALI_MURID_API_TOKEN', 'humas-wali-murid-integration-secret'),
+        'base_url'       => env('WALI_MURID_API_BASE_URL'),
+        'token'          => env('WALI_MURID_API_TOKEN', 'humas-wali-murid-integration-secret'),
+        'webhook_url'    => env('WALI_MURID_WEBHOOK_URL'),
+        'webhook_secret' => env('WALI_MURID_WEBHOOK_SECRET'),
     ],
 
 ];

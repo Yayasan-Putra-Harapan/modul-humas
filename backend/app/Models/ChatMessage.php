@@ -11,15 +11,19 @@ class ChatMessage extends Model
 
     protected $fillable = [
         'chat_session_id',
+        'client_msg_id',
+        'external_msg_id',
         'sender_type',
         'sender_user_id',
         'sender_name',
         'pesan',
+        'lampiran',
         'is_read',
     ];
 
     protected $casts = [
-        'is_read' => 'boolean',
+        'lampiran' => 'array',
+        'is_read'  => 'boolean',
     ];
 
     public function session(): BelongsTo

@@ -3,12 +3,16 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\ChatMessage;
+use App\Models\ChatSession;
 use App\Models\Masukan;
 use App\Models\Notifikasi;
 use App\Models\TindakLanjut;
 use App\Services\MasterDataService;
+use App\Services\WaliMuridWebhookService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class MasukanController extends Controller
 {
@@ -143,6 +147,16 @@ class MasukanController extends Controller
             Notifikasi::kirimUntukRole('humas_yayasan', null, 'Arahan Pimpinan Baru', "Arahan baru untuk masukan: {$masukan->judul_masukan}", 'arahan', "/masukan/{$masukan->id}");
         }
 
+        // Teruskan arahan pimpinan ke sesi Live Chat & webhook Portal Wali Murid jika terhubung
+        if (!empty($masukan->tiket_wali_murid_id)) {
+            $this->forwardMasukanUpdateToPortal(
+                $masukan,
+                $user->name . ' (Arahan Pimpinan)',
+                $user->id,
+                "Arahan Pimpinan: {$validated['arahan_pimpinan']}"
+            );
+        }
+
         return response()->json([
             'status' => 'success',
             'message' => 'Arahan pimpinan berhasil disimpan.',
@@ -186,10 +200,78 @@ class MasukanController extends Controller
             }
         }
 
+        // Teruskan ringkasan tindak lanjut ke sesi Live Chat & webhook Portal Wali Murid jika terhubung
+        if (!empty($masukan->tiket_wali_murid_id)) {
+            $isiPesan = "Tindak Lanjut: {$validated['deskripsi_tindak_lanjut']}";
+            if (!empty($validated['hasil_tindak_lanjut'])) {
+                $isiPesan .= "\nHasil: {$validated['hasil_tindak_lanjut']}";
+            }
+
+            $this->forwardMasukanUpdateToPortal(
+                $masukan->fresh(),
+                $user->name . ' (Tindak Lanjut)',
+                $user->id,
+                $isiPesan
+            );
+        }
+
         return response()->json([
             'status' => 'success',
             'message' => 'Tindak lanjut masukan berhasil dicatat.',
             'data' => $tindakLanjut,
         ], 201);
+    }
+
+    /**
+     * Sinkronkan arahan/tindak lanjut Masukan ke sesi Live Chat dan kirim webhook ke Portal Wali Murid.
+     */
+    private function forwardMasukanUpdateToPortal(
+        Masukan $masukan,
+        string $senderName,
+        int $userId,
+        string $isiPesan
+    ): void {
+        $webhook = app(WaliMuridWebhookService::class);
+        $ticketId = (string) $masukan->tiket_wali_murid_id;
+        $session = ChatSession::where('kode_sesi', $ticketId)->first();
+
+        if ($session) {
+            $targetStatus = match ($masukan->status_masukan) {
+                'selesai'  => 'selesai',
+                'diproses' => 'berlangsung',
+                default    => $session->status,
+            };
+
+            $message = ChatMessage::create([
+                'chat_session_id' => $session->id,
+                'external_msg_id' => 'M-' . strtoupper((string) Str::ulid()),
+                'sender_type'     => 'humas',
+                'sender_user_id'  => $userId,
+                'sender_name'     => $senderName,
+                'pesan'           => $isiPesan,
+                'is_read'         => true,
+            ]);
+
+            $session->update([
+                'status'          => $targetStatus,
+                'last_message_at' => now(),
+            ]);
+
+            if ($webhook->isPortalWalmurSession($session)) {
+                $webhook->sendChatMessage($session, $message);
+            }
+
+            return;
+        }
+
+        if (str_starts_with($ticketId, 'PWM-') || $webhook->isConfigured()) {
+            $webhook->sendTicketUpdate(
+                $ticketId,
+                'M-' . strtoupper((string) Str::ulid()),
+                $isiPesan,
+                $masukan->status_masukan === 'selesai' ? 'selesai' : 'diproses',
+                now()
+            );
+        }
     }
 }

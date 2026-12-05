@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\NotifikasiController;
 use App\Http\Controllers\Api\PenggunaController;
 use App\Http\Controllers\Api\PerencanaanKegiatanController;
 use App\Http\Controllers\Api\PortalInternalController;
+use App\Http\Controllers\Api\PortalWalmurV1Controller;
 use App\Http\Controllers\Api\ProspekController;
 use App\Http\Controllers\Api\PublicPortalController;
 use App\Http\Controllers\Api\PublikasiController;
@@ -45,6 +46,16 @@ Route::prefix('integrasi/wali-murid')->group(function () {
     Route::get('/tiket/{tiketId}/status', [WaliMuridIntegrasiController::class, 'statusTiket']);
     Route::post('/chat', [WaliMuridIntegrasiController::class, 'terimaPesanChat']);
     Route::get('/chat/{kodeSesi}', [WaliMuridIntegrasiController::class, 'riwayatChat']);
+});
+
+// ==========================================
+// Integrasi API v1 — Portal Wali Murid (HumasClient + Webhook HMAC)
+// ==========================================
+Route::prefix('v1')->group(function () {
+    Route::get('/status', [PortalWalmurV1Controller::class, 'status']);
+    Route::post('/tiket', [PortalWalmurV1Controller::class, 'storeTiket']);
+    Route::post('/tiket/{ticketId}/pesan', [PortalWalmurV1Controller::class, 'storePesan']);
+    Route::get('/tiket/{ticketId}', [PortalWalmurV1Controller::class, 'showTiket']);
 });
 
 // Data pengguna yang sedang login
