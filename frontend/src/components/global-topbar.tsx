@@ -1,9 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Bell, Building2, LogOut } from "lucide-react";
+import { Bell, LogOut } from "lucide-react";
 import { useMdmUnits } from "@/lib/use-mdm-units";
 import {
   clearCurrentUserCache,
@@ -135,9 +136,14 @@ export default function GlobalTopBar() {
     <header className="sticky top-0 z-40 w-full border-b border-slate-200 bg-white/95 backdrop-blur px-4 py-3 sm:px-6 lg:px-8">
       <div className="flex items-center justify-between gap-4">
         <Link href="/" className="flex items-center gap-2.5 text-slate-900">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-white">
-            <Building2 className="h-4 w-4" strokeWidth={1.75} />
-          </div>
+          <Image
+            src="/images/logo-putra-harapan.png"
+            alt="Logo Yayasan Putra Harapan"
+            width={36}
+            height={36}
+            className="h-9 w-9 shrink-0 object-contain"
+            priority
+          />
           <div className="leading-tight">
             <span className="block text-sm font-bold text-slate-900">Modul Humas</span>
             <span className="block text-[11px] text-slate-500">Yayasan Putra Harapan</span>

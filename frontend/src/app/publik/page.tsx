@@ -1,9 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState, useCallback } from "react";
 import {
-  Building2,
   Newspaper,
   MessageSquarePlus,
   BarChart3,
@@ -204,9 +204,14 @@ export default function PortalPublikPage() {
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white">
-              <Building2 className="h-5 w-5" />
-            </div>
+            <Image
+              src="/images/logo-putra-harapan.png"
+              alt="Logo Yayasan Putra Harapan"
+              width={40}
+              height={40}
+              className="h-10 w-10 shrink-0 object-contain"
+              priority
+            />
             <div>
               <h1 className="text-base font-bold text-slate-900">Portal Publik Yayasan Putra Harapan</h1>
               <p className="text-xs text-slate-500">Berita Resmi, Kritik/Saran Masyarakat &amp; Survei Layanan</p>
