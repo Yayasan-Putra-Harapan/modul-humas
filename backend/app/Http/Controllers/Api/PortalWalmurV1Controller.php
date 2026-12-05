@@ -8,6 +8,7 @@ use App\Models\ChatSession;
 use App\Models\Masukan;
 use App\Models\Notifikasi;
 use App\Services\WaliMuridWebhookService;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -98,76 +99,87 @@ class PortalWalmurV1Controller extends Controller
             ], 200);
         }
 
-        $result = DB::transaction(function () use ($validated) {
-            // Double-check inside transaction
+        try {
+            $result = DB::transaction(function () use ($validated) {
+                // Double-check inside transaction
+                $duplicate = ChatMessage::with('session')
+                    ->where('client_msg_id', $validated['client_msg_id'])
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($duplicate && $duplicate->session) {
+                    return [
+                        'created' => false,
+                        'session' => $duplicate->session,
+                        'message' => $duplicate,
+                    ];
+                }
+
+                $kodeSesi = 'PWM-' . strtoupper((string) Str::ulid());
+                $msgId    = 'M-' . strtoupper((string) Str::ulid());
+
+                $waliShort = strtoupper(substr($validated['wali_ref'], 0, 8));
+                $namaPengirim = !empty($validated['nama_pengirim'])
+                    ? $validated['nama_pengirim']
+                    : "Wali Murid (#{$waliShort})";
+
+                $session = ChatSession::create([
+                    'kode_sesi'         => $kodeSesi,
+                    'unit_id'           => $validated['unit_id'] ?? null,
+                    'external_wali_ref' => $validated['wali_ref'],
+                    'external_anak_ref' => $validated['anak_ref'] ?? null,
+                    'nama_pengirim'     => $namaPengirim,
+                    'tipe_pengirim'     => 'wali_murid',
+                    'kontak_pengirim'   => $validated['kontak_pengirim'] ?? null,
+                    'topik'             => $validated['judul'],
+                    'kategori'          => $validated['kategori'],
+                    'status'            => 'terbuka',
+                    'last_message_at'   => now(),
+                ]);
+
+                $message = ChatMessage::create([
+                    'chat_session_id' => $session->id,
+                    'client_msg_id'   => $validated['client_msg_id'],
+                    'external_msg_id' => $msgId,
+                    'sender_type'     => 'stakeholder',
+                    'sender_user_id'  => null,
+                    'sender_name'     => $namaPengirim,
+                    'pesan'           => $validated['isi'],
+                    'lampiran'        => $validated['lampiran'] ?? null,
+                    'is_read'         => false,
+                ]);
+
+                $interaksi = $session->syncToInteraksi(0);
+
+                Masukan::create([
+                    'interaksi_id'        => $interaksi->id,
+                    'tiket_wali_murid_id' => $kodeSesi,
+                    'jenis_masukan'       => ucfirst(strtolower($validated['kategori'])),
+                    'judul_masukan'       => $validated['judul'],
+                    'isi_masukan'         => $validated['isi'],
+                    'sumber_masukan'      => 'Portal Wali Murid',
+                    'nama_pengirim'       => $namaPengirim,
+                    'kontak_pengirim'     => $validated['kontak_pengirim'] ?? null,
+                    'prioritas'           => strtolower($validated['kategori']) === 'darurat' ? 'mendesak' : 'normal',
+                    'status_masukan'      => 'baru',
+                ]);
+
+                return [
+                    'created' => true,
+                    'session' => $session,
+                    'message' => $message,
+                ];
+            });
+        } catch (UniqueConstraintViolationException) {
             $duplicate = ChatMessage::with('session')
                 ->where('client_msg_id', $validated['client_msg_id'])
-                ->lockForUpdate()
-                ->first();
+                ->firstOrFail();
 
-            if ($duplicate && $duplicate->session) {
-                return [
-                    'created' => false,
-                    'session' => $duplicate->session,
-                    'message' => $duplicate,
-                ];
-            }
-
-            $kodeSesi = 'PWM-' . strtoupper((string) Str::ulid());
-            $msgId    = 'M-' . strtoupper((string) Str::ulid());
-
-            $waliShort = strtoupper(substr($validated['wali_ref'], 0, 8));
-            $namaPengirim = !empty($validated['nama_pengirim'])
-                ? $validated['nama_pengirim']
-                : "Wali Murid (#{$waliShort})";
-
-            $session = ChatSession::create([
-                'kode_sesi'         => $kodeSesi,
-                'unit_id'           => $validated['unit_id'] ?? null,
-                'external_wali_ref' => $validated['wali_ref'],
-                'external_anak_ref' => $validated['anak_ref'] ?? null,
-                'nama_pengirim'     => $namaPengirim,
-                'tipe_pengirim'     => 'wali_murid',
-                'kontak_pengirim'   => $validated['kontak_pengirim'] ?? null,
-                'topik'             => $validated['judul'],
-                'kategori'          => $validated['kategori'],
-                'status'            => 'terbuka',
-                'last_message_at'   => now(),
-            ]);
-
-            $message = ChatMessage::create([
-                'chat_session_id' => $session->id,
-                'client_msg_id'   => $validated['client_msg_id'],
-                'external_msg_id' => $msgId,
-                'sender_type'     => 'stakeholder',
-                'sender_user_id'  => null,
-                'sender_name'     => $namaPengirim,
-                'pesan'           => $validated['isi'],
-                'lampiran'        => $validated['lampiran'] ?? null,
-                'is_read'         => false,
-            ]);
-
-            $interaksi = $session->syncToInteraksi(0);
-
-            Masukan::create([
-                'interaksi_id'        => $interaksi->id,
-                'tiket_wali_murid_id' => $kodeSesi,
-                'jenis_masukan'       => ucfirst(strtolower($validated['kategori'])),
-                'judul_masukan'       => $validated['judul'],
-                'isi_masukan'         => $validated['isi'],
-                'sumber_masukan'      => 'Portal Wali Murid',
-                'nama_pengirim'       => $namaPengirim,
-                'kontak_pengirim'     => $validated['kontak_pengirim'] ?? null,
-                'prioritas'           => strtolower($validated['kategori']) === 'darurat' ? 'mendesak' : 'normal',
-                'status_masukan'      => 'baru',
-            ]);
-
-            return [
-                'created' => true,
-                'session' => $session,
-                'message' => $message,
-            ];
-        });
+            return response()->json([
+                'ticket_id' => $duplicate->session->kode_sesi,
+                'msg_id'    => $duplicate->external_msg_id,
+            ], 200);
+        }
 
         /** @var ChatSession $session */
         $session = $result['session'];
@@ -331,6 +343,7 @@ class PortalWalmurV1Controller extends Controller
 
         $pesan = $session->messages
             ->whereIn('sender_type', ['stakeholder', 'humas'])
+            ->take(500)
             ->values()
             ->map(function (ChatMessage $msg) {
                 $extId = $msg->external_msg_id ?: ('LEGACY-' . $msg->id);

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\KirimWebhookPortalJob;
 use App\Models\ChatMessage;
 use App\Models\ChatSession;
 use Illuminate\Support\Facades\Http;
@@ -80,13 +81,22 @@ class WaliMuridWebhookService
             return false;
         }
 
+        $dikirimPada = ($sentAt ?? now())->format(\DateTimeInterface::ATOM);
+
+        if (config('services.wali_murid.webhook_async')) {
+            KirimWebhookPortalJob::dispatch($ticketId, $msgId, $isi, $status, $dikirimPada)
+                ->afterCommit();
+
+            return true;
+        }
+
         $timestamp = (string) now()->timestamp;
         $payload = array_filter([
             'humas_ticket_id' => Str::limit($ticketId, 64, ''),
             'humas_msg_id'    => Str::limit($msgId, 64, ''),
             'isi'             => Str::limit($isi, 4990, '...'),
             'status'          => $status,
-            'dikirim_pada'    => ($sentAt ?? now())->format(\DateTimeInterface::ATOM),
+            'dikirim_pada'    => $dikirimPada,
         ], fn ($v) => $v !== null);
 
         $rawBody = json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);

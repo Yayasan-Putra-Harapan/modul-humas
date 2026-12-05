@@ -12,16 +12,30 @@ import {
   XCircle,
   MessageCircle,
   FilePlus2,
+  Paperclip,
 } from "lucide-react";
 import { fetchCurrentUser } from "@/lib/current-user";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+
+function formatFileSize(bytes?: number | null): string {
+  if (!bytes || bytes <= 0) return "";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 function getXsrfToken(): string {
   if (typeof document === "undefined") return "";
   const match = document.cookie.split("; ").find((r) => r.startsWith("XSRF-TOKEN="));
   return match ? decodeURIComponent(match.substring("XSRF-TOKEN=".length)) : "";
 }
+
+type ChatLampiran = {
+  nama: string;
+  mime?: string | null;
+  ukuran?: number | null;
+};
 
 type ChatMessage = {
   id: number;
@@ -30,6 +44,7 @@ type ChatMessage = {
   sender_user_id: number | null;
   sender_name: string;
   pesan: string;
+  lampiran?: ChatLampiran[] | null;
   is_read: boolean;
   created_at: string;
 };
@@ -49,6 +64,7 @@ type ChatSession = {
   tipe_pengirim: string;
   kontak_pengirim: string | null;
   topik: string;
+  kategori?: string | null;
   assigned_user_id: number | null;
   assigned_user?: AssignedUser | null;
   status: "terbuka" | "berlangsung" | "selesai";
@@ -387,8 +403,11 @@ export default function LiveChatPage() {
                       </span>
                     </div>
                     <p className="mt-1 truncate text-xs text-slate-600">{s.topik}</p>
-                    <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400">
-                      <span>{getUnitName(s.unit_id)}</span>
+                    <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-400">
+                      <span className="truncate">
+                        {s.kategori ? `${s.kategori.toUpperCase()} · ` : ""}
+                        {getUnitName(s.unit_id)}
+                      </span>
                       {(s.unread_count ?? 0) > 0 && (
                         <span className="rounded-full bg-red-500 px-1.5 py-0.5 font-semibold text-white">
                           {s.unread_count} baru
@@ -414,7 +433,14 @@ export default function LiveChatPage() {
                 <div className="border-b p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h2 className="font-semibold text-base">{selected.nama_pengirim}</h2>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="font-semibold text-base text-[#0b1f4b]">{selected.nama_pengirim}</h2>
+                        {selected.kategori && (
+                          <span className="rounded-full bg-[#eaf1ff] px-2.5 py-0.5 text-[11px] font-semibold uppercase text-[#1d5fd6]">
+                            {selected.kategori}
+                          </span>
+                        )}
+                      </div>
                       <p className="text-xs text-slate-500">
                         {selected.topik} · {selected.kode_sesi} ·{" "}
                         {selected.assigned_user ? `Ditangani: ${selected.assigned_user.name}` : "Belum ditugaskan"}
@@ -507,11 +533,30 @@ export default function LiveChatPage() {
                         <div
                           className={`max-w-[75%] rounded-xl px-4 py-2.5 text-sm ${
                             isHumas
-                              ? "bg-blue-600 text-white"
+                              ? "bg-[#1d5fd6] text-white"
                               : "bg-slate-100 text-slate-800"
                           }`}
                         >
-                          {m.pesan}
+                          <p className="whitespace-pre-line">{m.pesan}</p>
+                          {Array.isArray(m.lampiran) && m.lampiran.length > 0 && (
+                            <div
+                              className={`mt-2 space-y-1 border-t pt-2 text-[11px] ${
+                                isHumas ? "border-white/20 text-blue-100" : "border-slate-200 text-slate-600"
+                              }`}
+                            >
+                              {m.lampiran.map((att, idx) => (
+                                <div key={idx} className="flex items-center gap-1.5">
+                                  <Paperclip className="h-3 w-3 shrink-0" />
+                                  <span className="truncate font-medium">{att.nama}</span>
+                                  {(att.mime || att.ukuran) && (
+                                    <span className="opacity-75">
+                                      ({[att.mime, formatFileSize(att.ukuran)].filter(Boolean).join(", ")})
+                                    </span>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       </div>
                     );

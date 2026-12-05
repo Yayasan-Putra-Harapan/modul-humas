@@ -51,7 +51,7 @@ Route::prefix('integrasi/wali-murid')->group(function () {
 // ==========================================
 // Integrasi API v1 — Portal Wali Murid (HumasClient + Webhook HMAC)
 // ==========================================
-Route::prefix('v1')->group(function () {
+Route::prefix('v1')->middleware('throttle:120,1')->group(function () {
     Route::get('/status', [PortalWalmurV1Controller::class, 'status']);
     Route::post('/tiket', [PortalWalmurV1Controller::class, 'storeTiket']);
     Route::post('/tiket/{ticketId}/pesan', [PortalWalmurV1Controller::class, 'storePesan']);

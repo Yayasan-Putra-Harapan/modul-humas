@@ -42,9 +42,10 @@ return [
 
     'wali_murid' => [
         'base_url'       => env('WALI_MURID_API_BASE_URL'),
-        'token'          => env('WALI_MURID_API_TOKEN', 'humas-wali-murid-integration-secret'),
-        'webhook_url'    => env('WALI_MURID_WEBHOOK_URL'),
-        'webhook_secret' => env('WALI_MURID_WEBHOOK_SECRET'),
+        'token'          => env('PORTAL_API_KEY') ?: env('WALI_MURID_API_TOKEN', 'humas-wali-murid-integration-secret'),
+        'webhook_url'    => env('PORTAL_WEBHOOK_URL') ?: env('WALI_MURID_WEBHOOK_URL'),
+        'webhook_secret' => env('PORTAL_WEBHOOK_SECRET') ?: env('WALI_MURID_WEBHOOK_SECRET'),
+        'webhook_async'  => filter_var(env('PORTAL_WEBHOOK_ASYNC', env('WALI_MURID_WEBHOOK_ASYNC', false)), FILTER_VALIDATE_BOOLEAN),
     ],
 
 ];
