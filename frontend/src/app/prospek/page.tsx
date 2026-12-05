@@ -166,12 +166,12 @@ export default function ProspekPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 md:flex">
+    <div className="min-h-screen bg-[#f6f8fc] text-slate-800 md:flex">
       <AppSidebar />
       <main className="min-w-0 flex-1 p-6 md:p-8">
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">Pipeline Prospek PPDB</h1>
+            <h1 className="text-2xl font-bold text-[#0b1f4b]">Pipeline Prospek PPDB</h1>
             <p className="mt-1 text-sm text-slate-500">
               Lacak calon siswa dari tanya info hingga resmi mendaftar.
             </p>

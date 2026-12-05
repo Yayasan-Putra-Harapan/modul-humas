@@ -199,9 +199,9 @@ export default function PortalPublikPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800">
+    <div className="min-h-screen bg-[#f6f8fc] text-slate-800">
       {/* Header Publik */}
-      <header className="border-b border-slate-200 bg-white">
+      <header className="border-b border-[#e5e9f0] bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3">
             <Image
@@ -213,14 +213,14 @@ export default function PortalPublikPage() {
               priority
             />
             <div>
-              <h1 className="text-base font-bold text-slate-900">Portal Publik Yayasan Putra Harapan</h1>
-              <p className="text-xs text-slate-500">Berita Resmi, Kritik/Saran Masyarakat &amp; Survei Layanan</p>
+              <h1 className="text-base font-bold text-[#0b1f4b]">Portal Publik Yayasan Putra Harapan</h1>
+              <p className="text-xs text-[#5b6576]">Berita Resmi, Kritik/Saran Masyarakat &amp; Survei Layanan</p>
             </div>
           </div>
 
           <Link
             href="/login"
-            className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="rounded-lg border border-[#0b1f4b]/30 bg-white px-3.5 py-2 text-xs font-semibold text-[#0b1f4b] transition hover:bg-[#0b1f4b] hover:text-white"
           >
             Login Staf / Humas
           </Link>
@@ -229,12 +229,12 @@ export default function PortalPublikPage() {
 
       {/* Tab Navigasi */}
       <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
-        <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+        <div className="flex flex-wrap gap-2 border-b border-[#e5e9f0] pb-3">
           <button
             type="button"
             onClick={() => setTab("berita")}
             className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${
-              tab === "berita" ? "bg-slate-900 text-white" : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
+              tab === "berita" ? "bg-[#0b1f4b] text-white shadow-sm" : "bg-white text-[#5b6576] border border-[#e5e9f0] hover:bg-[#eaf1ff] hover:text-[#0b1f4b]"
             }`}
           >
             <Newspaper className="h-4 w-4" />
@@ -244,7 +244,7 @@ export default function PortalPublikPage() {
             type="button"
             onClick={() => setTab("masukan")}
             className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${
-              tab === "masukan" ? "bg-slate-900 text-white" : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
+              tab === "masukan" ? "bg-[#0b1f4b] text-white shadow-sm" : "bg-white text-[#5b6576] border border-[#e5e9f0] hover:bg-[#eaf1ff] hover:text-[#0b1f4b]"
             }`}
           >
             <MessageSquarePlus className="h-4 w-4" />
@@ -254,7 +254,7 @@ export default function PortalPublikPage() {
             type="button"
             onClick={() => setTab("survei")}
             className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${
-              tab === "survei" ? "bg-slate-900 text-white" : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
+              tab === "survei" ? "bg-[#0b1f4b] text-white shadow-sm" : "bg-white text-[#5b6576] border border-[#e5e9f0] hover:bg-[#eaf1ff] hover:text-[#0b1f4b]"
             }`}
           >
             <BarChart3 className="h-4 w-4" />

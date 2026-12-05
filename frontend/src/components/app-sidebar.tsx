@@ -218,14 +218,14 @@ export default function AppSidebar() {
     .filter((item) => (item.children ? item.children.length > 0 : hasPermission(item.permission)));
 
   return (
-    <aside className="w-full shrink-0 border-b border-slate-200 bg-white md:min-h-screen md:w-64 md:border-b-0 md:border-r">
+    <aside className="w-full shrink-0 border-b border-[#071636] bg-gradient-to-b from-[#0b1f4b] to-[#0f2960] text-white md:min-h-screen md:w-64 md:border-b-0 md:border-r">
       <nav className="flex gap-2 overflow-x-auto p-4 md:flex-col">
-        <p className="hidden px-3 pb-2 text-xs font-semibold uppercase tracking-wider text-slate-400 md:block">
+        <p className="hidden px-3 pb-2 text-xs font-semibold uppercase tracking-wider text-blue-200/70 md:block">
           Menu Utama
         </p>
 
         {loading ? (
-          <p className="px-3 py-2 text-sm text-slate-400">Memuat menu...</p>
+          <p className="px-3 py-2 text-sm text-blue-200/75">Memuat menu...</p>
         ) : (
           visibleMenuItems.map((item) => {
             if (item.children) {
@@ -237,14 +237,14 @@ export default function AppSidebar() {
                 <div key={item.label}>
                   <div
                     className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold ${
-                      parentActive ? "text-slate-900" : "text-slate-600"
+                      parentActive ? "text-white" : "text-blue-100/80"
                     }`}
                   >
                     <item.icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
                     <span>{item.label}</span>
                   </div>
 
-                  <div className="ml-3 flex flex-col gap-1 border-l border-slate-200 pl-3">
+                  <div className="ml-3 flex flex-col gap-1 border-l border-white/20 pl-3">
                     {item.children.map((child) => {
                       const active = pathname === child.href || pathname.startsWith(`${child.href}/`);
 
@@ -254,8 +254,8 @@ export default function AppSidebar() {
                           href={child.href}
                           className={`flex items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm transition ${
                             active
-                              ? "bg-slate-900 font-medium text-white"
-                              : "text-slate-600 hover:bg-slate-100"
+                              ? "bg-white font-semibold text-[#0b1f4b] shadow-sm"
+                              : "text-blue-100/80 hover:bg-white/10 hover:text-white"
                           }`}
                         >
                           <child.icon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
@@ -277,7 +277,9 @@ export default function AppSidebar() {
                 key={item.href}
                 href={item.href}
                 className={`flex items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-medium transition ${
-                  active ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"
+                  active
+                    ? "bg-white font-semibold text-[#0b1f4b] shadow-sm"
+                    : "text-blue-100/80 hover:bg-white/10 hover:text-white"
                 }`}
               >
                 <item.icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />

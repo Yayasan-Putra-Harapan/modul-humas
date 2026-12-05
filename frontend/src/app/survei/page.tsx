@@ -53,13 +53,13 @@ export default function SurveiPage() {
   });
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 md:flex">
+    <div className="min-h-screen bg-[#f6f8fc] text-slate-800 md:flex">
       <AppSidebar />
 
       <main className="min-w-0 flex-1 p-6 md:p-8">
         <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">Survei Stakeholder</h1>
+            <h1 className="text-2xl font-bold text-[#0b1f4b]">Survei Stakeholder</h1>
             <p className="mt-1 text-sm text-slate-500">
               Kelola survei untuk mengukur kepuasan dan citra yayasan.
             </p>
@@ -68,7 +68,7 @@ export default function SurveiPage() {
           {canCreate && (
             <Link
               href="/survei/tambah"
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-slate-700"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0b1f4b] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#1d5fd6]"
             >
               <Plus className="h-4 w-4" strokeWidth={2} />
               <span>Buat Survei</span>

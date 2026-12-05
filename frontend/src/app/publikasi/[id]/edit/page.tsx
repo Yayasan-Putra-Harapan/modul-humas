@@ -81,14 +81,14 @@ export default function EditPublikasiPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 md:flex">
+    <div className="min-h-screen bg-[#f6f8fc] text-slate-800 md:flex">
       <AppSidebar />
       <main className="min-w-0 flex-1 p-6 md:p-8">
         <div className="mb-6">
           <Link href={`/publikasi/${id}`} className="text-sm text-slate-500 hover:text-slate-800">
             ← Kembali ke Detail Publikasi
           </Link>
-          <h1 className="mt-3 text-2xl font-bold text-slate-900">Edit Publikasi</h1>
+          <h1 className="mt-3 text-2xl font-bold text-[#0b1f4b]">Edit Publikasi</h1>
         </div>
         {loading ? (
           <div className="rounded-xl border bg-white p-8 text-center text-slate-400">Memuat data...</div>

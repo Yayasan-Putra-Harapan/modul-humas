@@ -58,7 +58,7 @@ export default function EvaluasiKegiatanPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 md:flex">
+    <div className="min-h-screen bg-[#f6f8fc] text-slate-800 md:flex">
       <AppSidebar />
 
       <main className="min-w-0 flex-1 p-6 md:p-8">
@@ -66,7 +66,7 @@ export default function EvaluasiKegiatanPage() {
           <Link href={`/perencanaan-kegiatan/${id}`} className="text-sm text-slate-500 hover:text-slate-800">
             ← Kembali ke Detail Perencanaan
           </Link>
-          <h1 className="mt-3 text-2xl font-bold text-slate-900">Evaluasi & Checklist Tahunan Kegiatan</h1>
+          <h1 className="mt-3 text-2xl font-bold text-[#0b1f4b]">Evaluasi & Checklist Tahunan Kegiatan</h1>
           <p className="mt-1 text-sm text-slate-500">
             Catat hasil pelaksanaan serta tentukan checklist rekomendasi untuk periode tahun ajaran berikutnya.
           </p>
@@ -164,7 +164,7 @@ export default function EvaluasiKegiatanPage() {
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-slate-900 px-5 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-50"
+              className="rounded-lg bg-[#0b1f4b] px-5 py-2 text-sm font-medium text-white transition hover:bg-[#1d5fd6] disabled:opacity-50"
             >
               {saving ? "Menyimpan..." : "Simpan Evaluasi & Checklist"}
             </button>

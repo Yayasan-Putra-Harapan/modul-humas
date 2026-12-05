@@ -27,7 +27,7 @@ export default function RootLayout({
       lang="id"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col font-sans bg-slate-50">
+      <body className="min-h-full flex flex-col font-sans bg-[#f6f8fc] text-[#1f2937]">
         <GlobalTopBar />
         {children}
       </body>

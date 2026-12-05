@@ -158,7 +158,7 @@ export default function TambahPerencanaanPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 md:flex">
+    <div className="min-h-screen bg-[#f6f8fc] text-slate-800 md:flex">
       <AppSidebar />
 
       <main className="min-w-0 flex-1 p-6 md:p-8">
@@ -166,7 +166,7 @@ export default function TambahPerencanaanPage() {
           <Link href="/perencanaan-kegiatan" className="text-sm text-blue-600 hover:underline">
             ← Kembali ke Perencanaan Kegiatan
           </Link>
-          <h1 className="mt-3 text-2xl font-bold text-slate-900">Tambah Perencanaan Kegiatan</h1>
+          <h1 className="mt-3 text-2xl font-bold text-[#0b1f4b]">Tambah Perencanaan Kegiatan</h1>
           <p className="mt-1 text-sm text-slate-500">
             Susun rencana kegiatan baru dengan mengacu pada evaluasi kegiatan tahun sebelumnya.
           </p>

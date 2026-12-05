@@ -287,13 +287,13 @@ export default function PenggunaPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 md:flex">
+    <div className="min-h-screen bg-[#f6f8fc] text-slate-800 md:flex">
       <AppSidebar />
 
       <main className="min-w-0 flex-1">
         <header className="border-b border-slate-200 bg-white px-6 py-5 lg:px-8">
           <p className="text-sm text-slate-500">Manajemen Modul Humas</p>
-          <h1 className="mt-1 text-xl font-semibold text-slate-900">Pengelolaan Pengguna</h1>
+          <h1 className="mt-1 text-xl font-semibold text-[#0b1f4b]">Pengelolaan Pengguna</h1>
           <p className="mt-1 text-sm text-slate-500">
             Kelola akun pengguna, tunjuk guru/staf menjadi Humas Unit atau Humas Yayasan, dan atur status akses.
           </p>
@@ -467,7 +467,7 @@ export default function PenggunaPage() {
                           ) : (
                             <button
                               onClick={() => bukaFormulirBuat(item)}
-                              className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-medium text-white transition hover:bg-slate-700"
+                              className="rounded-lg bg-[#0b1f4b] px-3 py-2 text-xs font-medium text-white transition hover:bg-[#1d5fd6]"
                             >
                               Buat Akun
                             </button>
@@ -600,7 +600,7 @@ export default function PenggunaPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700 disabled:opacity-50"
+                  className="rounded-lg bg-[#0b1f4b] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#1d5fd6] disabled:opacity-50"
                 >
                   {saving ? "Menyimpan..." : mode === "create" ? "Simpan Akun" : "Simpan Perubahan"}
                 </button>

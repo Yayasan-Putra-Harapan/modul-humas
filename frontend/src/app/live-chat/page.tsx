@@ -307,14 +307,14 @@ export default function LiveChatPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 md:flex">
+    <div className="min-h-screen bg-[#f6f8fc] text-slate-800 md:flex">
       <AppSidebar />
 
       <main className="min-w-0 flex-1 p-6 md:p-8">
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold">Live Chat Stakeholder</h1>
-            <p className="mt-1 text-sm text-slate-500">
+            <h1 className="text-2xl font-bold text-[#0b1f4b]">Live Chat Stakeholder</h1>
+            <p className="mt-1 text-sm text-[#5b6576]">
               Komunikasi langsung dengan wali murid dan stakeholder sesuai cakupan unit.
             </p>
           </div>
@@ -478,7 +478,7 @@ export default function LiveChatPage() {
                       <button
                         onClick={handleAssign}
                         disabled={!assignTarget}
-                        className="flex items-center gap-1.5 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-900 disabled:opacity-40"
+                        className="flex items-center gap-1.5 rounded-lg bg-[#0b1f4b] px-3 py-1.5 text-xs font-medium text-white transition hover:bg-[#1d5fd6] disabled:opacity-40"
                       >
                         <UserPlus className="h-3.5 w-3.5" strokeWidth={1.75} />
                         <span>Tugaskan</span>

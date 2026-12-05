@@ -227,12 +227,12 @@ export default function PortalInternalPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 md:flex">
+    <div className="min-h-screen bg-[#f6f8fc] text-slate-800 md:flex">
       <AppSidebar />
 
       <main className="min-w-0 flex-1 p-6 md:p-8">
         <div className="mb-6">
-          <h1 className="text-2xl font-bold text-slate-900">Portal Guru, Wali Kelas & PIC Kegiatan</h1>
+          <h1 className="text-2xl font-bold text-[#0b1f4b]">Portal Guru, Wali Kelas & PIC Kegiatan</h1>
           <p className="mt-1 text-sm text-slate-500">
             Kirim laporan atau masukan langsung dari kelas ke Humas unit, pantau tindak lanjutnya, dan laporkan realisasi tugas PIC kegiatan.
           </p>

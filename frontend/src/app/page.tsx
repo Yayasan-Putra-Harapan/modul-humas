@@ -303,14 +303,14 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 md:flex">
+    <div className="min-h-screen bg-[#f6f8fc] text-slate-800 md:flex">
       <AppSidebar />
 
       <main className="min-w-0 flex-1">
         <div className="space-y-8 px-6 py-8 lg:px-8">
           <div>
-            <p className="text-sm text-slate-500">Halaman utama</p>
-            <h2 className="text-xl font-semibold text-slate-900">
+            <p className="text-sm text-[#5b6576]">Halaman utama</p>
+            <h2 className="text-xl font-bold text-[#0b1f4b]">
               {isAdminModul
                 ? "Dashboard Administrasi Sistem"
                 : isStafInternal
@@ -339,7 +339,7 @@ export default function Home() {
                   <div className="flex flex-wrap gap-2 shrink-0">
                     <Link
                       href="/pengguna"
-                      className="flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-700"
+                      className="flex items-center gap-1.5 rounded-lg bg-[#0b1f4b] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#1d5fd6]"
                     >
                       <Users className="h-3.5 w-3.5" />
                       <span>Kelola Pengguna & Role</span>

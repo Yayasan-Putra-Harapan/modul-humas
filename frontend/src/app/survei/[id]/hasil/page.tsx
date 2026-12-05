@@ -63,7 +63,7 @@ export default function HasilSurveiPage() {
   }, [loadHasil]);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 md:flex">
+    <div className="min-h-screen bg-[#f6f8fc] text-slate-800 md:flex">
       <AppSidebar />
       <main className="min-w-0 flex-1 p-6 md:p-8">
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -71,7 +71,7 @@ export default function HasilSurveiPage() {
             <Link href={`/survei/${id}`} className="text-sm text-slate-500 hover:text-slate-800">
               ← Kembali ke Detail Survei
             </Link>
-            <h1 className="mt-3 text-2xl font-bold text-slate-900">Rekap Hasil Survei</h1>
+            <h1 className="mt-3 text-2xl font-bold text-[#0b1f4b]">Rekap Hasil Survei</h1>
           </div>
           <button
             type="button"

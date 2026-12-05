@@ -132,7 +132,7 @@ export default function DetailMasukanPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 md:flex">
+      <div className="min-h-screen bg-[#f6f8fc] md:flex">
         <AppSidebar />
         <main className="flex-1 p-8 text-center text-slate-400">Memuat detail masukan...</main>
       </div>
@@ -141,7 +141,7 @@ export default function DetailMasukanPage() {
 
   if (!item) {
     return (
-      <div className="min-h-screen bg-slate-50 md:flex">
+      <div className="min-h-screen bg-[#f6f8fc] md:flex">
         <AppSidebar />
         <main className="flex-1 p-8">
           <p className="font-semibold text-red-600">
@@ -157,7 +157,7 @@ export default function DetailMasukanPage() {
   const canFollowUp = permissions.includes("masukan.follow_up");
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 md:flex">
+    <div className="min-h-screen bg-[#f6f8fc] text-slate-800 md:flex">
       <AppSidebar />
 
       <main className="min-w-0 flex-1 p-6 md:p-8">
@@ -168,7 +168,7 @@ export default function DetailMasukanPage() {
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-slate-900">{item.judul_masukan}</h1>
+              <h1 className="text-2xl font-bold text-[#0b1f4b]">{item.judul_masukan}</h1>
               <p className="mt-1 text-sm text-slate-500">
                 {getUnitName(item.interaksi?.unit_id)} · {formatTanggalWaktu(item.created_at)}
               </p>

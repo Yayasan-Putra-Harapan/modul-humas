@@ -106,7 +106,7 @@ export default function DetailSurveiPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 md:flex">
+      <div className="min-h-screen bg-[#f6f8fc] md:flex">
         <AppSidebar />
         <main className="flex-1 p-8 text-center text-slate-400">Memuat detail survei...</main>
       </div>
@@ -115,7 +115,7 @@ export default function DetailSurveiPage() {
 
   if (!item) {
     return (
-      <div className="min-h-screen bg-slate-50 md:flex">
+      <div className="min-h-screen bg-[#f6f8fc] md:flex">
         <AppSidebar />
         <main className="flex-1 p-8">
           <p className="font-semibold text-red-600">Survei tidak ditemukan atau akses ditolak.</p>
@@ -126,21 +126,21 @@ export default function DetailSurveiPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 md:flex">
+    <div className="min-h-screen bg-[#f6f8fc] text-slate-800 md:flex">
       <AppSidebar />
       <main className="min-w-0 flex-1 p-6 md:p-8">
         <div className="mb-6">
           <Link href="/survei" className="text-sm text-slate-500 hover:text-slate-800">← Kembali ke Daftar Survei</Link>
           <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-slate-900">{item.judul}</h1>
+              <h1 className="text-2xl font-bold text-[#0b1f4b]">{item.judul}</h1>
               <p className="mt-1 text-sm text-slate-500">
                 {getUnitName(item.unit_id)} · Periode: {formatTanggal(item.tanggal_mulai)} s.d. {formatTanggal(item.tanggal_selesai)} · {item.respon_count} Responden
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
               {permissions.includes("survei.view_results") && (
-                <Link href={`/survei/${item.id}/hasil`} className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-700">
+                <Link href={`/survei/${item.id}/hasil`} className="rounded-lg bg-[#0b1f4b] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#1d5fd6]">
                   Lihat Rekap Hasil
                 </Link>
               )}

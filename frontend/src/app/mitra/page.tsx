@@ -127,13 +127,13 @@ export default function MitraPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 md:flex">
+    <div className="min-h-screen bg-[#f6f8fc] text-slate-800 md:flex">
       <AppSidebar />
       <main className="min-w-0 flex-1 p-6 md:p-8">
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-bold text-slate-900">Mitra & Media Partner</h1>
+              <h1 className="text-2xl font-bold text-[#0b1f4b]">Mitra & Media Partner</h1>
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 border border-emerald-200">
                 <Database className="h-3 w-3" /> Live MDM Sync
               </span>

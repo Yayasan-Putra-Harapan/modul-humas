@@ -279,7 +279,7 @@ export default function DetailPerencanaanPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 md:flex">
+      <div className="min-h-screen bg-[#f6f8fc] md:flex">
         <AppSidebar />
         <main className="flex-1 p-8 text-center text-slate-400">Memuat detail perencanaan...</main>
       </div>
@@ -288,7 +288,7 @@ export default function DetailPerencanaanPage() {
 
   if (!item) {
     return (
-      <div className="min-h-screen bg-slate-50 md:flex">
+      <div className="min-h-screen bg-[#f6f8fc] md:flex">
         <AppSidebar />
         <main className="flex-1 p-8">
           <h1 className="text-xl font-bold text-red-600">Perencanaan tidak ditemukan atau akses ditolak.</h1>
@@ -312,7 +312,7 @@ export default function DetailPerencanaanPage() {
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 md:flex">
+    <div className="min-h-screen bg-[#f6f8fc] text-slate-800 md:flex">
       <AppSidebar />
 
       <main className="min-w-0 flex-1 p-6 md:p-8">
@@ -323,7 +323,7 @@ export default function DetailPerencanaanPage() {
 
           <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-slate-900">{item.nama_kegiatan}</h1>
+              <h1 className="text-2xl font-bold text-[#0b1f4b]">{item.nama_kegiatan}</h1>
               <p className="mt-1 text-sm text-slate-500">
                 Tahun {item.tahun_perencanaan} · {getUnitName(item.unit_pengaju_id)} · Pengaju: {item.pengaju?.name ?? "-"}
               </p>

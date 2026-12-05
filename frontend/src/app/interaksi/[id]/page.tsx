@@ -149,7 +149,7 @@ export default function DetailInteraksiPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 md:flex">
+      <div className="min-h-screen bg-[#f6f8fc] md:flex">
         <AppSidebar />
         <main className="flex-1 p-8 text-center text-slate-400">Memuat detail interaksi...</main>
       </div>
@@ -158,7 +158,7 @@ export default function DetailInteraksiPage() {
 
   if (!item) {
     return (
-      <div className="min-h-screen bg-slate-50 md:flex">
+      <div className="min-h-screen bg-[#f6f8fc] md:flex">
         <AppSidebar />
         <main className="flex-1 p-8">
           <p className="text-red-600 font-medium">Data interaksi tidak ditemukan atau akses ditolak.</p>
@@ -172,7 +172,7 @@ export default function DetailInteraksiPage() {
   const currentIdx = steps.findIndex((s) => s.key === currentStatus);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 md:flex">
+    <div className="min-h-screen bg-[#f6f8fc] text-slate-800 md:flex">
       <AppSidebar />
 
       <main className="min-w-0 flex-1 p-6 md:p-8">
@@ -183,7 +183,7 @@ export default function DetailInteraksiPage() {
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-slate-900">{item.topik_interaksi}</h1>
+              <h1 className="text-2xl font-bold text-[#0b1f4b]">{item.topik_interaksi}</h1>
               <p className="mt-1 text-sm text-slate-500">
                 {getUnitName(item.unit_id)} · {formatTanggalWaktu(item.tanggal_interaksi)}
               </p>
@@ -297,7 +297,7 @@ export default function DetailInteraksiPage() {
               </div>
               <Link
                 href={`/masukan/${item.masukan.id}`}
-                className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-700"
+                className="rounded-lg bg-[#0b1f4b] px-3 py-1.5 text-xs font-medium text-white transition hover:bg-[#1d5fd6]"
               >
                 Buka Detail Masukan →
               </Link>
