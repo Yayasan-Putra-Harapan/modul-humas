@@ -14,6 +14,9 @@ type Karyawan = {
   unit_id: number | null;
   unit: string | null;
   jabatan: string | null;
+  roles?: string[];
+  kategori_kepegawaian?: string;
+  sumber_mdm?: string;
   is_aktif: boolean;
   sudah_memiliki_akun: boolean;
   user_id: number | null;
@@ -66,6 +69,7 @@ export default function PenggunaPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [search, setSearch] = useState("");
+  const [kategoriFilter, setKategoriFilter] = useState<"semua" | "guru" | "karyawan">("semua");
 
   const [showModal, setShowModal] = useState(false);
   const [mode, setMode] = useState<"create" | "edit">("create");
@@ -122,19 +126,29 @@ export default function PenggunaPage() {
 
   const filteredKaryawan = useMemo(() => {
     const keyword = search.toLowerCase().trim();
-    if (!keyword) return karyawan;
 
     return karyawan.filter((item) => {
+      const kat = (item.kategori_kepegawaian || "").toLowerCase();
+      const sumber = item.sumber_mdm || "";
+      const matchKategori =
+        kategoriFilter === "semua" ||
+        (kategoriFilter === "guru" && (sumber === "guru" || sumber === "guru_dan_karyawan" || kat.includes("guru"))) ||
+        (kategoriFilter === "karyawan" && (sumber === "karyawan" || sumber === "guru_dan_karyawan" || kat.includes("karyawan") || kat.includes("staf")));
+
+      if (!matchKategori) return false;
+      if (!keyword) return true;
+
       return (
         item.nama.toLowerCase().includes(keyword) ||
         (item.email || "").toLowerCase().includes(keyword) ||
         (item.nip || "").toLowerCase().includes(keyword) ||
         (item.unit || "").toLowerCase().includes(keyword) ||
         (item.jabatan || "").toLowerCase().includes(keyword) ||
+        (item.kategori_kepegawaian || "").toLowerCase().includes(keyword) ||
         (item.role_humas || "").toLowerCase().includes(keyword)
       );
     });
-  }, [karyawan, search]);
+  }, [karyawan, search, kategoriFilter]);
 
   const totalSudahMemilikiAkun = karyawan.filter((item) => item.sudah_memiliki_akun).length;
   const totalBelumMemilikiAkun = karyawan.length - totalSudahMemilikiAkun;
@@ -289,10 +303,10 @@ export default function PenggunaPage() {
           <section className="rounded-xl border border-slate-200 bg-white p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="font-semibold text-slate-900">Integrasi Karyawan & SSO Master Data (MDM)</h2>
+                <h2 className="font-semibold text-slate-900">Integrasi Guru, Karyawan & SSO Master Data (MDM)</h2>
                 <p className="mt-1 text-sm text-slate-500">
-                  Data karyawan bersumber dari Master Data Management (MDM). Karyawan yang didaftarkan di sini login
-                  menggunakan <strong>Email / NIP dan Password akun MDM masing-masing</strong>.
+                  Data Guru (<code>/guru</code>) dan Karyawan/Staf (<code>/karyawan</code>) disinkronkan dari MDM. Baik
+                  Guru maupun Staf dapat ditunjuk merangkap sebagai Humas Unit/Yayasan atau Guru PIC.
                 </p>
               </div>
               <span className="w-fit rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
@@ -331,18 +345,29 @@ export default function PenggunaPage() {
           <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
             <div className="flex flex-col gap-3 border-b border-slate-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="font-semibold text-slate-900">Daftar Karyawan MDM</h2>
+                <h2 className="font-semibold text-slate-900">Daftar Guru & Karyawan MDM</h2>
                 <p className="mt-1 text-sm text-slate-500">
-                  Pilih karyawan untuk memberikan akses Modul Humas atau mengubah rolenya.
+                  Pilih guru atau staf untuk memberikan akses Modul Humas atau mengubah rolenya.
                 </p>
               </div>
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari nama, NIP, email, unit, atau role..."
-                className="w-full rounded-lg border border-slate-300 px-4 py-2 text-sm outline-none transition focus:border-slate-500 sm:max-w-xs"
-              />
+              <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+                <select
+                  value={kategoriFilter}
+                  onChange={(e) => setKategoriFilter(e.target.value as "semua" | "guru" | "karyawan")}
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
+                >
+                  <option value="semua">Semua (Guru & Karyawan)</option>
+                  <option value="guru">Guru MDM</option>
+                  <option value="karyawan">Karyawan / Staf MDM</option>
+                </select>
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Cari nama, NIP, email, unit, atau role..."
+                  className="w-full rounded-lg border border-slate-300 px-4 py-2 text-sm outline-none transition focus:border-slate-500 sm:w-64"
+                />
+              </div>
             </div>
 
             {loading ? (
@@ -378,7 +403,20 @@ export default function PenggunaPage() {
                         </td>
                         <td className="whitespace-nowrap px-5 py-4 text-slate-600">
                           <div>{item.unit || "-"}</div>
-                          <div className="text-xs text-slate-400 capitalize">{item.jabatan?.replace("_", " ") || "-"}</div>
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                            <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                              item.sumber_mdm === "guru"
+                                ? "bg-emerald-50 text-emerald-700"
+                                : item.sumber_mdm === "guru_dan_karyawan"
+                                  ? "bg-indigo-50 text-indigo-700"
+                                  : "bg-slate-100 text-slate-600"
+                            }`}>
+                              {item.kategori_kepegawaian || "Karyawan / Staf"}
+                            </span>
+                            <span className="text-xs text-slate-400 capitalize">
+                              {item.jabatan?.replace("_", " ") || "-"}
+                            </span>
+                          </div>
                         </td>
                         <td className="whitespace-nowrap px-5 py-4">
                           {item.sudah_memiliki_akun ? (

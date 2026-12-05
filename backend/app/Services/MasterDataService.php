@@ -146,11 +146,73 @@ class MasterDataService
     }
 
     /**
-     * Semua karyawan (aktif maupun tidak).
+     * Daftar karyawan/staf non-guru langsung dari endpoint /karyawan MDM.
+     */
+    public function getKaryawanStaf(): array
+    {
+        return $this->getAllPages('karyawan');
+    }
+
+    /**
+     * Daftar guru langsung dari endpoint /guru MDM.
+     */
+    public function getGuru(): array
+    {
+        return $this->getAllPages('guru');
+    }
+
+    /**
+     * Guru aktif saja.
+     */
+    public function getGuruAktif(): array
+    {
+        return collect($this->getGuru())
+            ->where('is_aktif', true)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Gabungan semua Guru dan Karyawan/Staf dari MDM (deduplikasi berdasarkan ID).
+     * Karena MDM memisahkan endpoint /guru dan /karyawan, namun beberapa pegawai
+     * dapat merangkap peran guru sekaligus staf dengan ID yang sama.
      */
     public function getKaryawan(): array
     {
-        return $this->getAllPages('karyawan');
+        $karyawan = $this->getKaryawanStaf();
+        $guru = $this->getGuru();
+
+        $merged = [];
+
+        foreach ($karyawan as $item) {
+            if (!isset($item['id'])) {
+                continue;
+            }
+            $id = $item['id'];
+            $item['sumber_mdm'] = 'karyawan';
+            $item['kategori_kepegawaian'] = 'Karyawan / Staf';
+            $merged[$id] = $item;
+        }
+
+        foreach ($guru as $item) {
+            if (!isset($item['id'])) {
+                continue;
+            }
+            $id = $item['id'];
+            if (isset($merged[$id])) {
+                $existingRoles = $merged[$id]['roles'] ?? array_filter([$merged[$id]['role'] ?? null]);
+                $guruRoles = $item['roles'] ?? array_filter([$item['role'] ?? null]);
+                $merged[$id]['roles'] = array_values(array_unique(array_merge($existingRoles, $guruRoles)));
+                $merged[$id]['sumber_mdm'] = 'guru_dan_karyawan';
+                $merged[$id]['kategori_kepegawaian'] = 'Guru & Staf';
+            } else {
+                $item['sumber_mdm'] = 'guru';
+                $item['kategori_kepegawaian'] = 'Guru';
+                $merged[$id] = $item;
+            }
+        }
+
+        return array_values($merged);
     }
 
     /**

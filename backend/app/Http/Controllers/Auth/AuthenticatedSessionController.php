@@ -67,18 +67,26 @@ class AuthenticatedSessionController extends Controller
             // Ambil profil terbaru dari MDM.
             $profile = $mdmAuth->me($mdmToken);
 
-            $karyawanId = $profile['karyawan_id'] ?? null;
+            $karyawanId = $profile['karyawan_id']
+                ?? $profile['guru_id']
+                ?? $profile['karyawan']['id']
+                ?? $profile['guru']['id']
+                ?? null;
 
             if (!$karyawanId) {
-                throw new \RuntimeException('Profil MDM tidak memiliki ID karyawan.');
+                throw new \RuntimeException('Profil MDM tidak memiliki ID pegawai/guru.');
             }
 
-            // Pastikan akun dan data karyawan masih aktif.
+            // Pastikan akun dan data karyawan/guru masih aktif.
             if (
                 (array_key_exists('is_aktif', $profile) && !$profile['is_aktif']) ||
                 (
                     isset($profile['karyawan']['is_aktif']) &&
                     !$profile['karyawan']['is_aktif']
+                ) ||
+                (
+                    isset($profile['guru']['is_aktif']) &&
+                    !$profile['guru']['is_aktif']
                 )
             ) {
                 throw new \RuntimeException('Akun MDM tidak aktif.');

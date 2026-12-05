@@ -155,17 +155,20 @@ class StakeholderController extends Controller
 
         // Format ringkas untuk PIC picker di frontend
         $result = collect($karyawan)->map(fn($k) => [
-            'id'              => $k['id'],
-            'mdm_karyawan_id' => $k['id'],
-            'user_id'         => $userByKaryawan->get($k['id']),
-            'nama'            => $k['nama'] ?? $k['name'] ?? '(Tanpa Nama)',
-            'email'           => $k['email'] ?? null,
-            'unit_id'         => $k['unit_id'] ?? null,
-            'unit'            => $k['unit']['nama_unit'] ?? $k['unit'] ?? null,
-            'jabatan'         => $k['jabatan'] ?? $k['role'] ?? null,
+            'id'                   => $k['id'],
+            'mdm_karyawan_id'      => $k['id'],
+            'user_id'              => $userByKaryawan->get($k['id']),
+            'nama'                 => $k['nama'] ?? $k['name'] ?? '(Tanpa Nama)',
+            'email'                => $k['email'] ?? null,
+            'unit_id'              => $k['unit_id'] ?? null,
+            'unit'                 => $k['unit']['nama_unit'] ?? $k['unit'] ?? null,
+            'jabatan'              => $k['jabatan'] ?? $k['role'] ?? null,
+            'kategori_kepegawaian' => $k['kategori_kepegawaian'] ?? null,
         ])
         ->sortBy(function ($k) use ($user) {
-            $isGuru = strtolower((string) ($k['jabatan'] ?? '')) === 'guru' ? 0 : 1;
+            $isGuru = strtolower((string) ($k['jabatan'] ?? '')) === 'guru'
+                || str_contains(strtolower((string) ($k['kategori_kepegawaian'] ?? '')), 'guru')
+                ? 0 : 1;
             $isSameUnit = ($user->unit_id && ($k['unit_id'] ?? null) === $user->unit_id) ? 0 : 1;
             return "{$isGuru}-{$isSameUnit}-" . mb_strtolower($k['nama']);
         })
