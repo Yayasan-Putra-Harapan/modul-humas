@@ -28,6 +28,7 @@ class LiveChatController extends Controller
         $query = ChatSession::forUser($user)
             ->with([
                 'assignedUser:id,name,role,unit_id',
+                'masukan:id,judul_masukan,status_masukan,tiket_wali_murid_id',
                 'messages' => fn ($q) => $q->latest()->limit(1),
             ])
             ->withCount([
@@ -78,6 +79,7 @@ class LiveChatController extends Controller
 
         $chatSession->load([
             'assignedUser:id,name,role,unit_id',
+            'masukan:id,judul_masukan,status_masukan,tiket_wali_murid_id',
             'messages',
         ]);
 
@@ -173,9 +175,15 @@ class LiveChatController extends Controller
             'last_message_at'  => now(),
         ]);
 
-        Masukan::where('tiket_wali_murid_id', $chatSession->kode_sesi)
-            ->where('status_masukan', 'baru')
-            ->update(['status_masukan' => 'diproses']);
+        if ($chatSession->masukan_id) {
+            Masukan::where('id', $chatSession->masukan_id)
+                ->where('status_masukan', 'baru')
+                ->update(['status_masukan' => 'diproses']);
+        } else {
+            Masukan::where('tiket_wali_murid_id', $chatSession->kode_sesi)
+                ->where('status_masukan', 'baru')
+                ->update(['status_masukan' => 'diproses']);
+        }
 
         // Sinkronkan isi percakapan terbaru ke Interaksi
         $chatSession->syncToInteraksi($user->id);
@@ -287,11 +295,18 @@ class LiveChatController extends Controller
             'is_read'         => true,
         ]);
 
-        $masukan = Masukan::where('tiket_wali_murid_id', $chatSession->kode_sesi)->first();
+        $masukan = $chatSession->masukan
+            ?? Masukan::where('tiket_wali_murid_id', $chatSession->kode_sesi)->first();
         if ($masukan) {
-            $masukan->update(['status_masukan' => 'selesai']);
-            if ($masukan->interaksi) {
-                $masukan->interaksi->update(['status' => 'selesai']);
+            $masihTerbuka = ChatSession::where('masukan_id', $masukan->id)
+                ->where('status', '!=', 'selesai')
+                ->exists();
+
+            if (!$masihTerbuka) {
+                $masukan->update(['status_masukan' => 'selesai']);
+                if ($masukan->interaksi) {
+                    $masukan->interaksi->update(['status' => 'selesai']);
+                }
             }
         }
 
@@ -309,12 +324,12 @@ class LiveChatController extends Controller
         return response()->json([
             'status'  => 'success',
             'message' => 'Sesi percakapan berhasil ditutup.',
-            'data'    => $chatSession->fresh(['assignedUser:id,name,role,unit_id', 'messages']),
+            'data'    => $chatSession->fresh(['assignedUser:id,name,role,unit_id', 'masukan:id,judul_masukan,status_masukan,tiket_wali_murid_id', 'messages']),
         ]);
     }
 
     /**
-     * Mengonversi sesi Live Chat menjadi catatan Interaksi atau Masukan CRM.
+     * Mengonversi sesi Live Chat menjadi catatan Interaksi, Masukan baru, atau menggabungkannya ke Masukan yang sudah ada.
      */
     public function konversi(Request $request, ChatSession $chatSession): JsonResponse
     {
@@ -326,9 +341,19 @@ class LiveChatController extends Controller
 
         $validated = $request->validate([
             'target'        => 'required|in:interaksi,masukan',
+            'masukan_id'    => 'nullable|integer|exists:masukan,id',
             'jenis_masukan' => 'nullable|string|max:50',
             'prioritas'     => 'nullable|in:rendah,normal,tinggi,mendesak',
         ]);
+
+        // Validasi akses unit jika menggabungkan ke Masukan induk yang sudah ada
+        $targetMasukan = null;
+        if (!empty($validated['masukan_id'])) {
+            $targetMasukan = Masukan::with('interaksi')->findOrFail((int) $validated['masukan_id']);
+            if ($user->isUnitScope() && $targetMasukan->interaksi && $targetMasukan->interaksi->unit_id !== $user->unit_id) {
+                return response()->json(['message' => 'Tidak berhak menggabungkan ke masukan unit lain.'], 403);
+            }
+        }
 
         $ringkasanPesan = $chatSession->messages()
             ->whereIn('sender_type', ['stakeholder', 'humas'])
@@ -336,33 +361,68 @@ class LiveChatController extends Controller
             ->map(fn ($m) => "[{$m->sender_name}]: {$m->pesan}")
             ->implode("\n");
 
-        $result = DB::transaction(function () use ($user, $chatSession, $validated, $ringkasanPesan) {
+        $result = DB::transaction(function () use ($user, $chatSession, $validated, $ringkasanPesan, $targetMasukan) {
             // Gunakan kembali Interaksi yang sudah tersinkronisasi agar tidak duplikat
             $interaksi = $chatSession->syncToInteraksi($user->id);
 
             $masukan = null;
+            $sistemPesan = null;
+
             if ($validated['target'] === 'masukan') {
-                $masukan = $interaksi->masukan ?? Masukan::create([
-                    'interaksi_id'    => $interaksi->id,
-                    'jenis_masukan'   => $validated['jenis_masukan'] ?? 'Keluhan',
-                    'judul_masukan'   => $chatSession->topik,
-                    'isi_masukan'     => $ringkasanPesan ?: $chatSession->topik,
-                    'sumber_masukan'  => 'Live Chat',
-                    'nama_pengirim'   => $chatSession->nama_pengirim,
-                    'kontak_pengirim' => $chatSession->kontak_pengirim,
-                    'prioritas'       => $validated['prioritas'] ?? 'normal',
-                    'status_masukan'  => 'baru',
-                ]);
-                $interaksi->update(['status' => 'perlu_tindak_lanjut']);
+                if ($targetMasukan) {
+                    $oldMasukan = $chatSession->masukan;
+
+                    $chatSession->update(['masukan_id' => $targetMasukan->id]);
+                    if ($targetMasukan->status_masukan === 'selesai' && $chatSession->status !== 'selesai') {
+                        $targetMasukan->update(['status_masukan' => 'diproses']);
+                    }
+
+                    // Bersihkan Masukan otomatis lama jika belum ditindaklanjuti dan tidak dipakai sesi lain
+                    if (
+                        $oldMasukan &&
+                        $oldMasukan->id !== $targetMasukan->id &&
+                        !ChatSession::where('masukan_id', $oldMasukan->id)->exists() &&
+                        empty($oldMasukan->arahan_pimpinan) &&
+                        !$oldMasukan->tindakLanjut()->exists()
+                    ) {
+                        $oldMasukan->delete();
+                    }
+
+                    $masukan = $targetMasukan->fresh();
+                    $sistemPesan = "Percakapan digabungkan ke Masukan #{$masukan->id} ({$masukan->judul_masukan}) oleh {$user->name}.";
+                } else {
+                    $masukan = $chatSession->masukan
+                        ?? $interaksi->masukan
+                        ?? Masukan::create([
+                            'interaksi_id'        => $interaksi->id,
+                            'tiket_wali_murid_id' => str_starts_with((string) $chatSession->kode_sesi, 'PWM-') ? $chatSession->kode_sesi : null,
+                            'jenis_masukan'       => $validated['jenis_masukan'] ?? 'Keluhan',
+                            'judul_masukan'       => $chatSession->topik,
+                            'isi_masukan'         => $ringkasanPesan ?: $chatSession->topik,
+                            'sumber_masukan'      => str_starts_with((string) $chatSession->kode_sesi, 'PWM-') ? 'Portal Wali Murid' : 'Live Chat',
+                            'nama_pengirim'       => $chatSession->nama_pengirim,
+                            'kontak_pengirim'     => $chatSession->kontak_pengirim,
+                            'prioritas'           => $validated['prioritas'] ?? 'normal',
+                            'status_masukan'      => 'baru',
+                        ]);
+
+                    if (!$chatSession->masukan_id) {
+                        $chatSession->update(['masukan_id' => $masukan->id]);
+                    }
+
+                    $interaksi->update(['status' => 'perlu_tindak_lanjut']);
+                    $sistemPesan = "Percakapan dikonversi ke Masukan & Tindak Lanjut oleh {$user->name}.";
+                }
+            } else {
+                $sistemPesan = "Percakapan dikonversi ke Catatan Interaksi oleh {$user->name}.";
             }
 
-            $labelTarget = $validated['target'] === 'masukan' ? 'Masukan & Tindak Lanjut' : 'Catatan Interaksi';
             ChatMessage::create([
                 'chat_session_id' => $chatSession->id,
                 'sender_type'     => 'sistem',
                 'sender_user_id'  => $user->id,
                 'sender_name'     => 'Sistem',
-                'pesan'           => "Percakapan dikonversi ke {$labelTarget} oleh {$user->name}.",
+                'pesan'           => $sistemPesan,
                 'is_read'         => true,
             ]);
 

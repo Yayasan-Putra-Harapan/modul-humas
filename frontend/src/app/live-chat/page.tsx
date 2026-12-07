@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
 import AppSidebar from "@/components/app-sidebar";
 import { useMdmUnits } from "@/lib/use-mdm-units";
 import {
@@ -13,6 +14,7 @@ import {
   MessageCircle,
   FilePlus2,
   Paperclip,
+  GitMerge,
 } from "lucide-react";
 import { fetchCurrentUser } from "@/lib/current-user";
 
@@ -56,9 +58,19 @@ type AssignedUser = {
   unit_id: number | null;
 };
 
+type MasukanRingkas = {
+  id: number;
+  judul_masukan: string;
+  status_masukan: string;
+  tiket_wali_murid_id?: string | null;
+  chat_sessions_count?: number;
+};
+
 type ChatSession = {
   id: number;
   kode_sesi: string;
+  masukan_id?: number | null;
+  masukan?: MasukanRingkas | null;
   unit_id: number | null;
   nama_pengirim: string;
   tipe_pengirim: string;
@@ -107,6 +119,13 @@ export default function LiveChatPage() {
   const [newNama, setNewNama] = useState("");
   const [newTopik, setNewTopik] = useState("");
   const [newPesan, setNewPesan] = useState("");
+
+  // Modal gabung ke Masukan yang sudah ada
+  const [showMergeModal, setShowMergeModal] = useState(false);
+  const [mergeSearch, setMergeSearch] = useState("");
+  const [masukanOptions, setMasukanOptions] = useState<MasukanRingkas[]>([]);
+  const [loadingMerge, setLoadingMerge] = useState(false);
+  const [mergingId, setMergingId] = useState<number | null>(null);
 
   // Template FAQ
   const [faqs, setFaqs] = useState<Array<{ id: number; kategori: string; pertanyaan: string; jawaban: string }>>([]);
@@ -268,7 +287,7 @@ export default function LiveChatPage() {
     }
   };
 
-  const handleConvertChat = async (target: "interaksi" | "masukan") => {
+  const handleConvertChat = async (target: "interaksi" | "masukan", masukanId?: number) => {
     if (!selected) return;
     const r = await fetch(`${API}/api/chat/${selected.id}/konversi`, {
       method: "POST",
@@ -278,19 +297,47 @@ export default function LiveChatPage() {
         Accept: "application/json",
         "X-XSRF-TOKEN": getXsrfToken(),
       },
-      body: JSON.stringify({ target }),
+      body: JSON.stringify(masukanId ? { target, masukan_id: masukanId } : { target }),
     });
     const json = await r.json();
     if (r.ok) {
       setFeedback(
-        target === "masukan"
-          ? "Percakapan berhasil dicatat sebagai Masukan baru."
-          : "Percakapan berhasil dicatat ke riwayat Interaksi."
+        masukanId
+          ? `Percakapan digabungkan ke Masukan #${masukanId}.`
+          : target === "masukan"
+            ? "Percakapan berhasil dicatat sebagai Masukan baru."
+            : "Percakapan berhasil dicatat ke riwayat Interaksi."
       );
+      setShowMergeModal(false);
       selectSession(selected.id);
+      loadSessions();
     } else {
       setFeedback(json.message ?? "Gagal mengonversi percakapan.");
     }
+  };
+
+  const loadMasukanOptions = useCallback(async (q: string) => {
+    setLoadingMerge(true);
+    try {
+      const params = new URLSearchParams();
+      if (q.trim()) params.set("q", q.trim());
+      const r = await fetch(`${API}/api/masukan?${params}`, {
+        credentials: "include",
+        headers: { Accept: "application/json" },
+      });
+      if (r.ok) {
+        const json = await r.json();
+        setMasukanOptions(json?.data?.data ?? []);
+      }
+    } finally {
+      setLoadingMerge(false);
+    }
+  }, []);
+
+  const openMergeModal = () => {
+    setMergeSearch("");
+    setShowMergeModal(true);
+    loadMasukanOptions("");
   };
 
   const handleCreateSession = async (e: React.FormEvent) => {
@@ -445,6 +492,17 @@ export default function LiveChatPage() {
                         {selected.topik} · {selected.kode_sesi} ·{" "}
                         {selected.assigned_user ? `Ditangani: ${selected.assigned_user.name}` : "Belum ditugaskan"}
                       </p>
+                      {selected.masukan && (
+                        <Link
+                          href={`/masukan/${selected.masukan.id}`}
+                          className="mt-1 inline-flex items-center gap-1.5 rounded-md border border-[#1d5fd6]/20 bg-[#eaf1ff] px-2 py-0.5 text-[11px] font-medium text-[#0b1f4b] hover:underline"
+                        >
+                          <GitMerge className="h-3 w-3 text-[#1d5fd6]" />
+                          <span>
+                            Masukan #{selected.masukan.id}: {selected.masukan.judul_masukan} ({selected.masukan.status_masukan})
+                          </span>
+                        </Link>
+                      )}
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       {hasPerm("interaksi.create") && (
@@ -456,12 +514,21 @@ export default function LiveChatPage() {
                             <FilePlus2 className="h-3.5 w-3.5" strokeWidth={1.75} />
                             <span>Catat ke Interaksi</span>
                           </button>
+                          {!selected.masukan && (
+                            <button
+                              onClick={() => handleConvertChat("masukan")}
+                              className="flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100"
+                            >
+                              <FilePlus2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                              <span>Jadikan Masukan</span>
+                            </button>
+                          )}
                           <button
-                            onClick={() => handleConvertChat("masukan")}
-                            className="flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100"
+                            onClick={openMergeModal}
+                            className="flex items-center gap-1.5 rounded-lg border border-[#1d5fd6]/30 bg-[#eaf1ff] px-3 py-1.5 text-xs font-medium text-[#0b1f4b] hover:bg-[#dce8ff]"
                           >
-                            <FilePlus2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-                            <span>Jadikan Masukan</span>
+                            <GitMerge className="h-3.5 w-3.5 text-[#1d5fd6]" strokeWidth={1.75} />
+                            <span>{selected.masukan ? "Gabung Masukan Lain" : "Gabung ke Masukan"}</span>
                           </button>
                         </>
                       )}
@@ -672,6 +739,86 @@ export default function LiveChatPage() {
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        )}
+        {/* Modal Gabung ke Masukan Induk (Banyak Chat -> 1 Masukan) */}
+        {showMergeModal && selected && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+            <div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
+              <div className="mb-3 flex items-start justify-between gap-2">
+                <div>
+                  <h2 className="text-lg font-bold text-[#0b1f4b]">Gabungkan ke Masukan yang Ada</h2>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Chat bertopik/kasus sama cukup dihitung sebagai 1 Masukan agar laporan tidak ganda.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowMergeModal(false)}
+                  className="rounded border px-2 py-1 text-xs text-slate-500 hover:bg-slate-50"
+                >
+                  Tutup
+                </button>
+              </div>
+
+              <div className="mb-3 flex gap-2">
+                <input
+                  type="text"
+                  value={mergeSearch}
+                  onChange={(e) => {
+                    setMergeSearch(e.target.value);
+                    loadMasukanOptions(e.target.value);
+                  }}
+                  placeholder="Cari judul kasus masukan..."
+                  className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#1d5fd6]"
+                />
+              </div>
+
+              <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
+                {loadingMerge ? (
+                  <p className="py-6 text-center text-xs text-slate-400">Memuat daftar masukan...</p>
+                ) : masukanOptions.filter((m) => m.id !== selected.masukan_id).length === 0 ? (
+                  <p className="py-6 text-center text-xs text-slate-400">
+                    Tidak ada masukan lain yang cocok.
+                  </p>
+                ) : (
+                  masukanOptions
+                    .filter((m) => m.id !== selected.masukan_id)
+                    .map((m) => (
+                      <div
+                        key={m.id}
+                        className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3 hover:bg-[#f6f8fc]"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-[#0b1f4b]">
+                            #{m.id} · {m.judul_masukan}
+                          </p>
+                          <p className="mt-0.5 text-xs text-slate-500">
+                            Status: <span className="capitalize">{m.status_masukan}</span>
+                            {typeof m.chat_sessions_count === "number" &&
+                              ` · ${m.chat_sessions_count} percakapan`}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={mergingId === m.id}
+                          onClick={async () => {
+                            setMergingId(m.id);
+                            try {
+                              await handleConvertChat("masukan", m.id);
+                            } finally {
+                              setMergingId(null);
+                            }
+                          }}
+                          className="shrink-0 rounded-lg bg-[#0b1f4b] px-3 py-1.5 text-xs font-medium text-white transition hover:bg-[#1d5fd6] disabled:opacity-50"
+                        >
+                          {mergingId === m.id ? "Memproses..." : "Gabungkan"}
+                        </button>
+                      </div>
+                    ))
+                )}
+              </div>
             </div>
           </div>
         )}

@@ -45,6 +45,11 @@ class Masukan extends Model
         return $this->belongsTo(Interaksi::class, 'interaksi_id');
     }
 
+    public function chatSessions(): HasMany
+    {
+        return $this->hasMany(ChatSession::class, 'masukan_id');
+    }
+
     public function tindakLanjut(): HasMany
     {
         return $this->hasMany(TindakLanjut::class, 'masukan_id');

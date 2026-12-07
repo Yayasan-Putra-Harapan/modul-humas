@@ -20,6 +20,7 @@ type MasukanItem = {
   status_masukan: string;
   arahan_pimpinan: string | null;
   is_sla_overdue?: boolean;
+  chat_sessions_count?: number;
   created_at: string;
   interaksi?: {
     unit_id: number | null;
@@ -79,7 +80,7 @@ export default function MasukanPage() {
 
       <main className="min-w-0 flex-1 p-6 md:p-8">
         <div className="mb-8">
-          <h1 className="text-2xl font-bold text-slate-800">Data Masukan</h1>
+          <h1 className="text-2xl font-bold text-[#0b1f4b]">Data Masukan</h1>
           <p className="mt-1 text-sm text-slate-500">
             Pantau status masukan, arahan pimpinan, dan tindak lanjut langsung dari tabel.
           </p>
@@ -179,7 +180,14 @@ export default function MasukanPage() {
                       </td>
                       <td className="max-w-xs px-5 py-4">
                         <div className="font-medium text-slate-800">{item.judul_masukan}</div>
-                        <div className="text-xs text-slate-400">{item.jenis_masukan}</div>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
+                          <span>{item.jenis_masukan}</span>
+                          {(item.chat_sessions_count ?? 0) > 1 && (
+                            <span className="rounded-full bg-[#eaf1ff] px-2 py-0.5 text-[10px] font-semibold text-[#1d5fd6]">
+                              {item.chat_sessions_count} percakapan
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-5 py-4">
                         <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${

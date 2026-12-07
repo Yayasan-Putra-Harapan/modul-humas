@@ -276,3 +276,98 @@ test('resolve webhook url otomatis memangkas akhiran /api dari base_url jika web
     $service = app(WaliMuridWebhookService::class);
     expect($service->resolveWebhookUrl())->toBe('http://app_wali_murid/webhook/humas');
 });
+
+test('banyak tiket wali murid bertopik sama otomatis terhitung sebagai satu masukan', function () {
+    createPortalWalmurActor('humas_yayasan');
+
+    $t1 = $this->withToken('portal-walmur-test-bearer-token')
+        ->postJson('/api/v1/tiket', [
+            'client_msg_id' => (string) Str::uuid(),
+            'kategori'      => 'fasilitas',
+            'judul'         => 'AC Kelas 5B Rusak',
+            'isi'           => 'AC di ruang 5B mati sejak pagi.',
+            'wali_ref'      => (string) Str::uuid(),
+        ])
+        ->assertStatus(201);
+
+    $t2 = $this->withToken('portal-walmur-test-bearer-token')
+        ->postJson('/api/v1/tiket', [
+            'client_msg_id' => (string) Str::uuid(),
+            'kategori'      => 'fasilitas',
+            'judul'         => '  ac kelas 5b rusak ',
+            'isi'           => 'Anak saya juga bilang AC 5B panas sekali.',
+            'wali_ref'      => (string) Str::uuid(),
+        ])
+        ->assertStatus(201);
+
+    expect(ChatSession::count())->toBe(2);
+    expect(Masukan::count())->toBe(1);
+
+    $masukan = Masukan::firstOrFail();
+    expect($masukan->chatSessions()->count())->toBe(2);
+
+    $s1 = ChatSession::where('kode_sesi', $t1->json('ticket_id'))->firstOrFail();
+    $s2 = ChatSession::where('kode_sesi', $t2->json('ticket_id'))->firstOrFail();
+    expect($s1->masukan_id)->toBe($masukan->id);
+    expect($s2->masukan_id)->toBe($masukan->id);
+});
+
+test('humas dapat menggabungkan chat berbeda kalimat ke satu masukan induk dan arahan terkirim ke semua tiket terkait', function () {
+    Http::fake([
+        'http://app_wali_murid/webhook/humas' => Http::response(['status' => 'ok'], 200),
+    ]);
+
+    $humas = createPortalWalmurActor('humas_yayasan');
+    $ketua = createPortalWalmurActor('ketua_yayasan');
+
+    $t1 = $this->withToken('portal-walmur-test-bearer-token')
+        ->postJson('/api/v1/tiket', [
+            'client_msg_id' => (string) Str::uuid(),
+            'kategori'      => 'fasilitas',
+            'judul'         => 'Lampu Koridor Lantai 2 Mati',
+            'isi'           => 'Koridor lantai 2 gelap saat sore.',
+            'wali_ref'      => (string) Str::uuid(),
+        ])
+        ->assertStatus(201);
+
+    $t2 = $this->withToken('portal-walmur-test-bearer-token')
+        ->postJson('/api/v1/tiket', [
+            'client_msg_id' => (string) Str::uuid(),
+            'kategori'      => 'fasilitas',
+            'judul'         => 'Ruang Atas Gelap Lampu Padam',
+            'isi'           => 'Lampu lorong lantai dua mati ya?',
+            'wali_ref'      => (string) Str::uuid(),
+        ])
+        ->assertStatus(201);
+
+    expect(Masukan::count())->toBe(2);
+
+    $masukanInduk = Masukan::where('tiket_wali_murid_id', $t1->json('ticket_id'))->firstOrFail();
+    $session2     = ChatSession::where('kode_sesi', $t2->json('ticket_id'))->firstOrFail();
+
+    Sanctum::actingAs($humas);
+
+    // Humas menggabungkan percakapan ke-2 ke Masukan induk
+    $this->postJson("/api/chat/{$session2->id}/konversi", [
+        'target'     => 'masukan',
+        'masukan_id' => $masukanInduk->id,
+    ])->assertStatus(201);
+
+    expect(Masukan::count())->toBe(1);
+    expect($masukanInduk->fresh()->chatSessions()->count())->toBe(2);
+
+    // Ketua Yayasan memberi arahan pada 1 Masukan induk -> kedua tiket Portal Walmur menerima webhook
+    Sanctum::actingAs($ketua);
+
+    $this->putJson("/api/masukan/{$masukanInduk->id}/arahan", [
+        'arahan_pimpinan' => 'Teknisi listrik segera periksa MCB lantai 2.',
+    ])->assertOk();
+
+    Http::assertSentCount(2);
+    $sentTicketIds = collect(Http::recorded())
+        ->map(fn ($pair) => json_decode($pair[0]->body(), true)['humas_ticket_id'] ?? null)
+        ->all();
+
+    expect($sentTicketIds)->toContain($t1->json('ticket_id'));
+    expect($sentTicketIds)->toContain($t2->json('ticket_id'));
+});

@@ -29,6 +29,7 @@ class MasukanController extends Controller
                 'pemberiArahan:id,name,role',
                 'tindakLanjut',
             ])
+            ->withCount('chatSessions')
             ->latest();
 
         if ($request->filled('status')) {
@@ -37,6 +38,15 @@ class MasukanController extends Controller
 
         if ($request->filled('prioritas')) {
             $query->where('prioritas', $request->query('prioritas'));
+        }
+
+        if ($request->filled('q')) {
+            $q = $request->query('q');
+            $query->where(function ($sub) use ($q) {
+                $sub->where('judul_masukan', 'like', "%{$q}%")
+                    ->orWhere('nama_pengirim', 'like', "%{$q}%")
+                    ->orWhere('tiket_wali_murid_id', 'like', "%{$q}%");
+            });
         }
 
         $masukan = $query->paginate(15);
@@ -54,7 +64,12 @@ class MasukanController extends Controller
     {
         $user = $request->user();
 
-        $masukan->load(['interaksi', 'pemberiArahan:id,name,role', 'tindakLanjut']);
+        $masukan->load([
+            'interaksi',
+            'pemberiArahan:id,name,role',
+            'tindakLanjut',
+            'chatSessions:id,masukan_id,kode_sesi,nama_pengirim,topik,kategori,status,last_message_at',
+        ])->loadCount('chatSessions');
 
         if ($user->isUnitScope() && $masukan->interaksi) {
             $allowedUnitIds = $user->hasRole('kepala_sekolah') && $user->unit_id
@@ -147,8 +162,8 @@ class MasukanController extends Controller
             Notifikasi::kirimUntukRole('humas_yayasan', null, 'Arahan Pimpinan Baru', "Arahan baru untuk masukan: {$masukan->judul_masukan}", 'arahan', "/masukan/{$masukan->id}");
         }
 
-        // Teruskan arahan pimpinan ke sesi Live Chat & webhook Portal Wali Murid jika terhubung
-        if (!empty($masukan->tiket_wali_murid_id)) {
+        // Teruskan arahan pimpinan ke seluruh sesi Live Chat & webhook Portal Wali Murid yang tertaut
+        if (!empty($masukan->tiket_wali_murid_id) || $masukan->chatSessions()->exists()) {
             $this->forwardMasukanUpdateToPortal(
                 $masukan,
                 $user->name . ' (Arahan Pimpinan)',
@@ -200,8 +215,8 @@ class MasukanController extends Controller
             }
         }
 
-        // Teruskan ringkasan tindak lanjut ke sesi Live Chat & webhook Portal Wali Murid jika terhubung
-        if (!empty($masukan->tiket_wali_murid_id)) {
+        // Teruskan ringkasan tindak lanjut ke seluruh sesi Live Chat & webhook Portal Wali Murid yang tertaut
+        if (!empty($masukan->tiket_wali_murid_id) || $masukan->chatSessions()->exists()) {
             $isiPesan = "Tindak Lanjut: {$validated['deskripsi_tindak_lanjut']}";
             if (!empty($validated['hasil_tindak_lanjut'])) {
                 $isiPesan .= "\nHasil: {$validated['hasil_tindak_lanjut']}";
@@ -223,7 +238,7 @@ class MasukanController extends Controller
     }
 
     /**
-     * Sinkronkan arahan/tindak lanjut Masukan ke sesi Live Chat dan kirim webhook ke Portal Wali Murid.
+     * Sinkronkan arahan/tindak lanjut Masukan ke seluruh sesi Live Chat tertaut dan kirim webhook ke Portal Wali Murid.
      */
     private function forwardMasukanUpdateToPortal(
         Masukan $masukan,
@@ -233,38 +248,44 @@ class MasukanController extends Controller
     ): void {
         $webhook = app(WaliMuridWebhookService::class);
         $ticketId = (string) $masukan->tiket_wali_murid_id;
-        $session = ChatSession::where('kode_sesi', $ticketId)->first();
 
-        if ($session) {
+        $sessions = ChatSession::where('masukan_id', $masukan->id)
+            ->when($ticketId !== '', fn ($q) => $q->orWhere('kode_sesi', $ticketId))
+            ->get()
+            ->unique('id');
+
+        if ($sessions->isNotEmpty()) {
             $targetStatus = match ($masukan->status_masukan) {
                 'selesai'  => 'selesai',
                 'diproses' => 'berlangsung',
-                default    => $session->status,
+                default    => null,
             };
 
-            $message = ChatMessage::create([
-                'chat_session_id' => $session->id,
-                'external_msg_id' => 'M-' . strtoupper((string) Str::ulid()),
-                'sender_type'     => 'humas',
-                'sender_user_id'  => $userId,
-                'sender_name'     => $senderName,
-                'pesan'           => $isiPesan,
-                'is_read'         => true,
-            ]);
+            foreach ($sessions as $session) {
+                $message = ChatMessage::create([
+                    'chat_session_id' => $session->id,
+                    'external_msg_id' => 'M-' . strtoupper((string) Str::ulid()),
+                    'sender_type'     => 'humas',
+                    'sender_user_id'  => $userId,
+                    'sender_name'     => $senderName,
+                    'pesan'           => $isiPesan,
+                    'is_read'         => true,
+                ]);
 
-            $session->update([
-                'status'          => $targetStatus,
-                'last_message_at' => now(),
-            ]);
+                $session->update([
+                    'status'          => $targetStatus ?? $session->status,
+                    'last_message_at' => now(),
+                ]);
 
-            if ($webhook->isPortalWalmurSession($session)) {
-                $webhook->sendChatMessage($session, $message);
+                if ($webhook->isPortalWalmurSession($session)) {
+                    $webhook->sendChatMessage($session, $message);
+                }
             }
 
             return;
         }
 
-        if (str_starts_with($ticketId, 'PWM-') || $webhook->isConfigured()) {
+        if (str_starts_with($ticketId, 'PWM-') || ($ticketId !== '' && $webhook->isConfigured())) {
             $webhook->sendTicketUpdate(
                 $ticketId,
                 'M-' . strtoupper((string) Str::ulid()),

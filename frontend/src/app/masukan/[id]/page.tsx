@@ -45,6 +45,15 @@ type MasukanDetail = {
   pemberi_arahan?: { name: string; role: string } | null;
   interaksi?: { id: number; unit_id: number | null; status: string } | null;
   tindak_lanjut?: TindakLanjut[];
+  chat_sessions_count?: number;
+  chat_sessions?: Array<{
+    id: number;
+    kode_sesi: string;
+    nama_pengirim: string;
+    topik: string;
+    kategori: string | null;
+    status: string;
+  }>;
 };
 
 export default function DetailMasukanPage() {
@@ -278,7 +287,7 @@ export default function DetailMasukanPage() {
         </div>
 
         {/* Riwayat Tindak Lanjut */}
-        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="mb-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="font-semibold text-slate-900">Riwayat Tindak Lanjut</h2>
             <Link href={`/masukan/${item.id}/tindak-lanjut`} className="text-xs font-medium text-blue-600 hover:underline">
@@ -302,6 +311,46 @@ export default function DetailMasukanPage() {
             </div>
           )}
         </div>
+
+        {/* Percakapan / Tiket Terkait (Banyak Chat -> 1 Masukan) */}
+        {item.chat_sessions && item.chat_sessions.length > 0 && (
+          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="font-semibold text-[#0b1f4b]">
+                  Percakapan &amp; Tiket Wali Murid Terkait ({item.chat_sessions.length})
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Arahan pimpinan dan tindak lanjut pada masukan ini otomatis dikirim ke semua percakapan terkait.
+                </p>
+              </div>
+              <Link href="/live-chat" className="text-xs font-medium text-[#1d5fd6] hover:underline">
+                Buka Live Chat →
+              </Link>
+            </div>
+            <div className="space-y-2">
+              {item.chat_sessions.map((cs) => (
+                <div
+                  key={cs.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-100 bg-[#f6f8fc] px-4 py-2.5 text-sm"
+                >
+                  <div>
+                    <p className="font-medium text-[#0b1f4b]">
+                      {cs.nama_pengirim} · <span className="font-mono text-xs text-slate-500">{cs.kode_sesi}</span>
+                    </p>
+                    <p className="text-xs text-slate-600">
+                      {cs.kategori ? `[${cs.kategori.toUpperCase()}] ` : ""}
+                      {cs.topik}
+                    </p>
+                  </div>
+                  <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold capitalize text-[#0b1f4b] border border-slate-200">
+                    {cs.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </main>
     </div>
   );

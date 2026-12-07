@@ -151,18 +151,39 @@ class PortalWalmurV1Controller extends Controller
 
                 $interaksi = $session->syncToInteraksi(0);
 
-                Masukan::create([
-                    'interaksi_id'        => $interaksi->id,
-                    'tiket_wali_murid_id' => $kodeSesi,
-                    'jenis_masukan'       => ucfirst(strtolower($validated['kategori'])),
-                    'judul_masukan'       => $validated['judul'],
-                    'isi_masukan'         => $validated['isi'],
-                    'sumber_masukan'      => 'Portal Wali Murid',
-                    'nama_pengirim'       => $namaPengirim,
-                    'kontak_pengirim'     => $validated['kontak_pengirim'] ?? null,
-                    'prioritas'           => strtolower($validated['kategori']) === 'darurat' ? 'mendesak' : 'normal',
-                    'status_masukan'      => 'baru',
-                ]);
+                // Cek apakah sudah ada Masukan aktif bertopik/judul sama di cakupan unit yang sama
+                $unitId = $validated['unit_id'] ?? null;
+                $normalizedJudul = mb_strtolower(trim($validated['judul']));
+                $existingMasukan = Masukan::whereIn('status_masukan', ['baru', 'diproses'])
+                    ->whereRaw('LOWER(TRIM(judul_masukan)) = ?', [$normalizedJudul])
+                    ->whereHas('interaksi', function ($q) use ($unitId) {
+                        if ($unitId === null) {
+                            $q->whereNull('unit_id');
+                        } else {
+                            $q->where('unit_id', (int) $unitId);
+                        }
+                    })
+                    ->latest('id')
+                    ->first();
+
+                if ($existingMasukan) {
+                    $session->update(['masukan_id' => $existingMasukan->id]);
+                } else {
+                    $masukan = Masukan::create([
+                        'interaksi_id'        => $interaksi->id,
+                        'tiket_wali_murid_id' => $kodeSesi,
+                        'jenis_masukan'       => ucfirst(strtolower($validated['kategori'])),
+                        'judul_masukan'       => $validated['judul'],
+                        'isi_masukan'         => $validated['isi'],
+                        'sumber_masukan'      => 'Portal Wali Murid',
+                        'nama_pengirim'       => $namaPengirim,
+                        'kontak_pengirim'     => $validated['kontak_pengirim'] ?? null,
+                        'prioritas'           => strtolower($validated['kategori']) === 'darurat' ? 'mendesak' : 'normal',
+                        'status_masukan'      => 'baru',
+                    ]);
+
+                    $session->update(['masukan_id' => $masukan->id]);
+                }
 
                 return [
                     'created' => true,
@@ -283,9 +304,15 @@ class PortalWalmurV1Controller extends Controller
             $session->syncToInteraksi(0);
 
             // Jika masukan terkait berstatus selesai, buka kembali agar ditindaklanjuti
-            Masukan::where('tiket_wali_murid_id', $session->kode_sesi)
-                ->where('status_masukan', 'selesai')
-                ->update(['status_masukan' => 'diproses']);
+            if ($session->masukan_id) {
+                Masukan::where('id', $session->masukan_id)
+                    ->where('status_masukan', 'selesai')
+                    ->update(['status_masukan' => 'diproses']);
+            } else {
+                Masukan::where('tiket_wali_murid_id', $session->kode_sesi)
+                    ->where('status_masukan', 'selesai')
+                    ->update(['status_masukan' => 'diproses']);
+            }
 
             return $created;
         });

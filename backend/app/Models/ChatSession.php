@@ -14,6 +14,7 @@ class ChatSession extends Model
     protected $fillable = [
         'kode_sesi',
         'interaksi_id',
+        'masukan_id',
         'unit_id',
         'master_stakeholder_id',
         'external_wali_ref',
@@ -35,6 +36,11 @@ class ChatSession extends Model
     public function interaksi(): BelongsTo
     {
         return $this->belongsTo(Interaksi::class, 'interaksi_id');
+    }
+
+    public function masukan(): BelongsTo
+    {
+        return $this->belongsTo(Masukan::class, 'masukan_id');
     }
 
     public function assignedUser(): BelongsTo
