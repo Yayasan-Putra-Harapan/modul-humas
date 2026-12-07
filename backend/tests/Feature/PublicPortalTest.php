@@ -159,3 +159,40 @@ test('masyarakat umum dapat mengirim kritik masukan dan mengisi survei aktif tan
 
     expect(SurveiRespon::where('survei_id', $surveiAktif->id)->count())->toBe(2);
 });
+
+test('pengisian survei menolak pengisi anonim dan menyimpan identitas peran serta kontak responden', function () {
+    $humas = makePublicTestUser('humas_yayasan');
+
+    $survei = Survei::create([
+        'unit_id'         => null,
+        'pembuat_user_id' => $humas->id,
+        'judul'           => 'Survei Parenting',
+        'pertanyaan'      => [['id' => 'q1', 'teks' => 'Kepuasan', 'tipe' => 'rating']],
+        'status'          => 'aktif',
+    ]);
+
+    foreach (['Anonim', 'anonymous', 'Tanpa Nama', '-', 'Guest'] as $namaAnonim) {
+        $this->postJson("/api/public/survei/{$survei->id}/respon", [
+            'nama_responden' => $namaAnonim,
+            'jawaban'        => ['q1' => 4],
+        ])->assertStatus(422);
+    }
+
+    Sanctum::actingAs($humas);
+    $this->postJson("/api/survei/{$survei->id}/respon", [
+        'nama_responden' => 'Anonim',
+        'jawaban'        => ['q1' => 5],
+    ])->assertStatus(422);
+
+    $this->postJson("/api/public/survei/{$survei->id}/respon", [
+        'nama_responden'   => 'Ibu Kartika Sari',
+        'peran_responden'  => 'Wali Murid',
+        'kontak_responden' => '081234567890',
+        'jawaban'          => ['q1' => 5],
+    ])->assertStatus(201);
+
+    $hasil = $this->getJson("/api/survei/{$survei->id}/hasil")->assertOk();
+    expect($hasil->json('data.respon.0.nama_responden'))->toBe('Ibu Kartika Sari');
+    expect($hasil->json('data.respon.0.peran_responden'))->toBe('Wali Murid');
+    expect($hasil->json('data.respon.0.kontak_responden'))->toBe('081234567890');
+});

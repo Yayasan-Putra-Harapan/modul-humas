@@ -133,18 +133,16 @@ class SurveiController extends Controller
             return response()->json(['message' => 'Survei ini sudah tidak aktif.'], 422);
         }
 
-        $validated = $request->validate([
-            'nama_responden'        => 'required|string|max:255',
-            'master_stakeholder_id' => 'nullable|integer',
-            'jawaban'               => 'required|array',
-        ]);
+        $validated = $request->validate(Survei::responValidationRules());
 
         $respon = $survei->catatRespon(
             $validated['nama_responden'],
             $validated['jawaban'],
             $validated['master_stakeholder_id'] ?? null,
             'Portal Internal',
-            $request->user()?->id
+            $request->user()?->id,
+            $validated['peran_responden'] ?? null,
+            $validated['kontak_responden'] ?? null
         );
 
         return response()->json([

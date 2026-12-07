@@ -13,6 +13,8 @@ const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 type ResponItem = {
   id: number;
   nama_responden: string;
+  peran_responden?: string | null;
+  kontak_responden?: string | null;
   rata_rata_skor: string | null;
   jawaban: Record<string, string | number>;
   created_at: string;
@@ -144,8 +146,18 @@ export default function HasilSurveiPage() {
                 <div className="space-y-3">
                   {data.respon.map((r) => (
                     <div key={r.id} className="rounded-lg border border-slate-100 bg-slate-50 p-4 text-sm space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-slate-900">{r.nama_responden}</span>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold text-[#0b1f4b]">{r.nama_responden}</span>
+                          {r.peran_responden && (
+                            <span className="rounded-full bg-[#eaf1ff] px-2 py-0.5 text-[11px] font-medium text-[#1d5fd6]">
+                              {r.peran_responden}
+                            </span>
+                          )}
+                          {r.kontak_responden && (
+                            <span className="text-xs text-slate-500">· {r.kontak_responden}</span>
+                          )}
+                        </div>
                         <span
                           className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                             r.rata_rata_skor !== null && Number(r.rata_rata_skor) <= 2.5

@@ -54,6 +54,36 @@ class Survei extends Model
     }
 
     /**
+     * Aturan validasi bersama untuk respon survei: wajib identitas asli (tidak boleh anonim).
+     */
+    public static function responValidationRules(): array
+    {
+        return [
+            'nama_responden' => [
+                'required',
+                'string',
+                'min:3',
+                'max:255',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    $normalized = mb_strtolower(trim((string) $value));
+                    $blocked = [
+                        'anonim', 'anonymous', 'tanpa nama', 'no name', 'noname',
+                        'nn', 'n/a', 'na', 'hamba allah', '-', '.', 'x', 'xxx',
+                        'guest', 'tamu', 'tidak diketahui',
+                    ];
+                    if (in_array($normalized, $blocked, true) || preg_match('/^[^a-zA-Z0-9]+$/', $normalized)) {
+                        $fail('Pengisian survei tidak boleh bersifat anonim. Mohon isi nama lengkap Anda.');
+                    }
+                },
+            ],
+            'peran_responden'       => 'nullable|string|max:60',
+            'kontak_responden'      => 'nullable|string|max:120',
+            'master_stakeholder_id' => 'nullable|integer',
+            'jawaban'               => 'required|array',
+        ];
+    }
+
+    /**
      * Mencatat respon survei sekaligus menyinkronkannya ke Interaksi, Notifikasi Humas,
      * serta eskalasi Masukan otomatis apabila rata-rata skor kepuasan rendah (<= 2.5).
      */
@@ -62,8 +92,11 @@ class Survei extends Model
         array $jawaban,
         ?int $masterStakeholderId = null,
         string $sumber = 'Website Publik',
-        ?int $userId = null
+        ?int $userId = null,
+        ?string $peranResponden = null,
+        ?string $kontakResponden = null
     ): SurveiRespon {
+        $namaResponden = trim($namaResponden);
         $ratingKeys = collect($this->pertanyaan ?? [])
             ->where('tipe', 'rating')
             ->pluck('id');
@@ -84,6 +117,8 @@ class Survei extends Model
 
         $respon = DB::transaction(function () use (
             $namaResponden,
+            $peranResponden,
+            $kontakResponden,
             $jawaban,
             $masterStakeholderId,
             $sumber,
@@ -95,12 +130,17 @@ class Survei extends Model
             $respon = SurveiRespon::create([
                 'survei_id'             => $this->id,
                 'nama_responden'        => $namaResponden,
+                'peran_responden'       => $peranResponden,
+                'kontak_responden'      => $kontakResponden,
                 'master_stakeholder_id' => $masterStakeholderId,
                 'jawaban'               => $jawaban,
                 'rata_rata_skor'        => $avg,
             ]);
 
-            $deskripsi = "Responden {$namaResponden} mengisi '{$this->judul}'"
+            $identitas = $namaResponden
+                . ($peranResponden ? " ({$peranResponden}" . ($kontakResponden ? " - {$kontakResponden}" : '') . ')' : ($kontakResponden ? " ({$kontakResponden})" : ''));
+
+            $deskripsi = "Responden {$identitas} mengisi '{$this->judul}'"
                 . ($avg !== null ? " (Skor rata-rata: {$avg}/5)." : '.')
                 . ($teksRingkas !== '' ? " Catatan: {$teksRingkas}" : '');
 
@@ -124,6 +164,7 @@ class Survei extends Model
                     'isi_masukan'     => $deskripsi,
                     'sumber_masukan'  => $sumber,
                     'nama_pengirim'   => $namaResponden,
+                    'kontak_pengirim' => $kontakResponden,
                     'prioritas'       => 'tinggi',
                     'status_masukan'  => 'baru',
                 ]);

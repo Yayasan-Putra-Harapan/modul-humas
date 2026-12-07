@@ -84,6 +84,8 @@ export default function PortalPublikPage() {
   const [surveis, setSurveis] = useState<PublicSurvei[]>([]);
   const [activeSurvei, setActiveSurvei] = useState<PublicSurvei | null>(null);
   const [namaResponden, setNamaResponden] = useState("");
+  const [peranResponden, setPeranResponden] = useState("Wali Murid");
+  const [kontakResponden, setKontakResponden] = useState("");
   const [jawaban, setJawaban] = useState<Record<string, string | number>>({});
   const [surveiSubmitting, setSurveiSubmitting] = useState(false);
   const [surveiNotice, setSurveiNotice] = useState<string | null>(null);
@@ -183,6 +185,8 @@ export default function PortalPublikPage() {
         },
         body: JSON.stringify({
           nama_responden: namaResponden,
+          peran_responden: peranResponden,
+          kontak_responden: kontakResponden,
           jawaban,
         }),
       });
@@ -190,6 +194,7 @@ export default function PortalPublikPage() {
       if (!r.ok) throw new Error(json.message || "Gagal mengirim survei.");
       setSurveiNotice(json.message);
       setNamaResponden("");
+      setKontakResponden("");
       setJawaban({});
     } catch (err) {
       setSurveiError(err instanceof Error ? err.message : "Gagal mengirim survei.");
@@ -494,15 +499,46 @@ export default function PortalPublikPage() {
                     )}
 
                     <form onSubmit={handleSubmitSurvei} className="mt-5 space-y-5 text-sm">
-                      <div>
-                        <label className="mb-1 block font-medium text-slate-700">Nama Anda</label>
-                        <input
-                          required
-                          value={namaResponden}
-                          onChange={(e) => setNamaResponden(e.target.value)}
-                          placeholder="Nama responden / orang tua / tamu"
-                          className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                        />
+                      <p className="rounded-lg border border-[#1d5fd6]/20 bg-[#eaf1ff]/60 px-3.5 py-2 text-xs text-[#0b1f4b]">
+                        Survei ini mewajibkan pencantuman identitas lengkap pengisi (tidak menerima pengisian anonim).
+                      </p>
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                        <div>
+                          <label className="mb-1 block font-medium text-slate-700">Nama Lengkap</label>
+                          <input
+                            required
+                            minLength={3}
+                            value={namaResponden}
+                            onChange={(e) => setNamaResponden(e.target.value)}
+                            placeholder="Nama lengkap Anda (bukan anonim)"
+                            className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block font-medium text-slate-700">Status / Peran</label>
+                          <select
+                            required
+                            value={peranResponden}
+                            onChange={(e) => setPeranResponden(e.target.value)}
+                            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
+                          >
+                            <option value="Wali Murid">Wali Murid</option>
+                            <option value="Calon Wali Murid">Calon Wali Murid</option>
+                            <option value="Guru / Staf">Guru / Staf</option>
+                            <option value="Masyarakat Umum">Masyarakat Umum</option>
+                            <option value="Mitra Lembaga">Mitra Lembaga</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="mb-1 block font-medium text-slate-700">No. WhatsApp / Email</label>
+                          <input
+                            required
+                            value={kontakResponden}
+                            onChange={(e) => setKontakResponden(e.target.value)}
+                            placeholder="Contoh: 0812xxxx / email"
+                            className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                          />
+                        </div>
                       </div>
 
                       {activeSurvei.pertanyaan.map((q, idx) => (

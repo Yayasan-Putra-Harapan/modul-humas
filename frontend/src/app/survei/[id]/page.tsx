@@ -37,9 +37,12 @@ export default function DetailSurveiPage() {
   const [permissions, setPermissions] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [namaResponden, setNamaResponden] = useState("");
+  const [peranResponden, setPeranResponden] = useState("Wali Murid");
+  const [kontakResponden, setKontakResponden] = useState("");
   const [jawaban, setJawaban] = useState<Record<string, string | number>>({});
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -69,25 +72,36 @@ export default function DetailSurveiPage() {
     e.preventDefault();
     setSaving(true);
     setNotice(null);
-    const r = await fetch(`${API}/api/survei/${id}/respon`, {
-      method: "POST",
-      credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        "X-XSRF-TOKEN": getXsrfToken(),
-      },
-      body: JSON.stringify({
-        nama_responden: namaResponden,
-        jawaban,
-      }),
-    });
-    const json = await r.json();
-    setNotice(json.message ?? "Respon disimpan.");
-    setNamaResponden("");
-    setJawaban({});
-    setSaving(false);
-    loadData();
+    setErrorMsg(null);
+    try {
+      const r = await fetch(`${API}/api/survei/${id}/respon`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "X-XSRF-TOKEN": getXsrfToken(),
+        },
+        body: JSON.stringify({
+          nama_responden: namaResponden,
+          peran_responden: peranResponden,
+          kontak_responden: kontakResponden,
+          jawaban,
+        }),
+      });
+      const json = await r.json();
+      if (!r.ok) {
+        setErrorMsg(json.message ?? "Gagal menyimpan respon survei.");
+        return;
+      }
+      setNotice(json.message ?? "Respon disimpan.");
+      setNamaResponden("");
+      setKontakResponden("");
+      setJawaban({});
+      loadData();
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function toggleStatus(statusBaru: string) {
@@ -154,6 +168,7 @@ export default function DetailSurveiPage() {
         </div>
 
         {notice && <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div>}
+        {errorMsg && <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{errorMsg}</div>}
 
         <div className="max-w-3xl space-y-6">
           {item.deskripsi && (
@@ -162,10 +177,31 @@ export default function DetailSurveiPage() {
 
           {item.status === "aktif" && (
             <form onSubmit={submitRespon} className="rounded-xl border border-slate-200 bg-white p-6 space-y-4 shadow-sm">
-              <h2 className="text-base font-semibold">Input Respon Survei</h2>
               <div>
-                <label className="mb-1 block text-sm font-medium">Nama Responden</label>
-                <input required value={namaResponden} onChange={(e) => setNamaResponden(e.target.value)} placeholder="Nama wali murid / responden" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                <h2 className="text-base font-semibold text-[#0b1f4b]">Input Respon Survei</h2>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Wajib mencantumkan identitas lengkap responden (tidak menerima pengisian anonim).
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div>
+                  <label className="mb-1 block text-sm font-medium">Nama Lengkap Responden</label>
+                  <input required minLength={3} value={namaResponden} onChange={(e) => setNamaResponden(e.target.value)} placeholder="Nama lengkap (bukan anonim)" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium">Status / Peran</label>
+                  <select required value={peranResponden} onChange={(e) => setPeranResponden(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                    <option value="Wali Murid">Wali Murid</option>
+                    <option value="Calon Wali Murid">Calon Wali Murid</option>
+                    <option value="Guru / Staf">Guru / Staf</option>
+                    <option value="Masyarakat Umum">Masyarakat Umum</option>
+                    <option value="Mitra Lembaga">Mitra Lembaga</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium">No. WhatsApp / Email</label>
+                  <input required value={kontakResponden} onChange={(e) => setKontakResponden(e.target.value)} placeholder="Contoh: 0812xxxx / email" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                </div>
               </div>
               {item.pertanyaan.map((p, idx) => (
                 <div key={p.id} className="space-y-1.5 border-t border-slate-100 pt-3">

@@ -12,6 +12,8 @@ class SurveiRespon extends Model
     protected $fillable = [
         'survei_id',
         'nama_responden',
+        'peran_responden',
+        'kontak_responden',
         'master_stakeholder_id',
         'jawaban',
         'rata_rata_skor',
