@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import AppSidebar from "@/components/app-sidebar";
 import Link from "next/link";
+import { BIDANG_HUMAS_OPTIONS } from "@/lib/bidang-humas";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -28,6 +29,9 @@ export default function EditPerencanaanPage() {
 
   const [karyawanList, setKaryawanList] = useState<KaryawanOption[]>([]);
   const [nama, setNama] = useState("");
+  const [bidangHumas, setBidangHumas] = useState("");
+  const [lokasiKegiatan, setLokasiKegiatan] = useState("");
+  const [pjDokumentasi, setPjDokumentasi] = useState("");
   const [tahun, setTahun] = useState("2026");
   const [tanggalMulai, setTanggalMulai] = useState("");
   const [tanggalSelesai, setTanggalSelesai] = useState("");
@@ -52,6 +56,9 @@ export default function EditPerencanaanPage() {
         const item = pRes?.data;
         if (item) {
           setNama(item.nama_kegiatan ?? "");
+          setBidangHumas(item.bidang_humas ?? "");
+          setLokasiKegiatan(item.lokasi_kegiatan ?? "");
+          setPjDokumentasi(item.penanggung_jawab_dokumentasi ?? "");
           setTahun(String(item.tahun_perencanaan ?? 2026));
           setTanggalMulai(item.tanggal_mulai?.slice(0, 10) ?? "");
           setTanggalSelesai(item.tanggal_selesai?.slice(0, 10) ?? "");
@@ -80,6 +87,9 @@ export default function EditPerencanaanPage() {
         },
         body: JSON.stringify({
           nama_kegiatan: nama,
+          bidang_humas: bidangHumas || null,
+          lokasi_kegiatan: lokasiKegiatan || undefined,
+          penanggung_jawab_dokumentasi: pjDokumentasi || undefined,
           tahun_perencanaan: Number(tahun),
           tanggal_mulai: tanggalMulai,
           tanggal_selesai: tanggalSelesai || tanggalMulai,
@@ -187,8 +197,27 @@ export default function EditPerencanaanPage() {
                 <input value={picName} onChange={(e) => setPicName(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm" />
               </div>
               <div>
-                <label className="mb-1.5 block text-sm font-medium">Anggaran (Rp)</label>
-                <input type="number" min={0} value={anggaran} onChange={(e) => setAnggaran(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm" />
+                <label className="mb-1.5 block text-sm font-medium">
+                  Anggaran (Rp) <span className="text-xs font-normal text-slate-400">(Opsional)</span>
+                </label>
+                <input type="number" min={0} value={anggaran} onChange={(e) => setAnggaran(e.target.value)} placeholder="Kosongkan jika tanpa anggaran khusus" className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm" />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-sm font-medium">Bidang Humas</label>
+                <select value={bidangHumas} onChange={(e) => setBidangHumas(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm">
+                  <option value="">-- Pilih Bidang Humas (Opsional) --</option>
+                  {BIDANG_HUMAS_OPTIONS.map((b) => (
+                    <option key={b.value} value={b.value}>{b.label}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1.5 block text-sm font-medium">Lokasi Kegiatan</label>
+                <input value={lokasiKegiatan} onChange={(e) => setLokasiKegiatan(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm" />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-sm font-medium">Bagian / PJ Dokumentasi</label>
+                <input value={pjDokumentasi} onChange={(e) => setPjDokumentasi(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm" />
               </div>
               <div className="md:col-span-2">
                 <label className="mb-1.5 block text-sm font-medium">Tujuan Kegiatan</label>

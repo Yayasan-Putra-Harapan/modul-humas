@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { fetchCurrentUser } from "@/lib/current-user";
+import { BIDANG_HUMAS_OPTIONS } from "@/lib/bidang-humas";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -37,6 +38,7 @@ export default function TambahInteraksiPage() {
   const [unitId, setUnitId] = useState("");
   const [tanggal, setTanggal] = useState(() => new Date().toISOString().slice(0, 16));
   const [jenis, setJenis] = useState("Konsultasi");
+  const [bidangHumas, setBidangHumas] = useState("");
   const [topik, setTopik] = useState("");
   const [sumber, setSumber] = useState("Tatap Muka");
   const [deskripsi, setDeskripsi] = useState("");
@@ -77,6 +79,7 @@ export default function TambahInteraksiPage() {
           unit_id: userRole === "humas_unit" ? undefined : (unitId ? Number(unitId) : null),
           tanggal_interaksi: tanggal,
           jenis_interaksi: jenis,
+          bidang_humas: bidangHumas || null,
           topik_interaksi: topik,
           sumber_interaksi: sumber,
           deskripsi: deskripsi || undefined,
@@ -163,7 +166,7 @@ export default function TambahInteraksiPage() {
               </div>
             )}
 
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-slate-700">Tanggal dan Waktu</label>
                 <input
@@ -187,6 +190,21 @@ export default function TambahInteraksiPage() {
                   <option value="Koordinasi">Koordinasi</option>
                   <option value="Keluhan">Keluhan</option>
                   <option value="Lainnya">Lainnya</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">Bidang Humas</label>
+                <select
+                  value={bidangHumas}
+                  onChange={(e) => setBidangHumas(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+                >
+                  <option value="">-- Umum / Opsional --</option>
+                  {BIDANG_HUMAS_OPTIONS.map((b) => (
+                    <option key={b.value} value={b.value}>
+                      {b.label}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>

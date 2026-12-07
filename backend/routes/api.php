@@ -167,9 +167,11 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::put('/perencanaan/{perencanaan}/tolak', [PerencanaanKegiatanController::class, 'tolak'])
         ->middleware('permission:perencanaan.reject');
 
-    // Evaluasi kegiatan
+    // Evaluasi & Dokumentasi kegiatan
     Route::put('/perencanaan/{perencanaan}/evaluasi', [PerencanaanKegiatanController::class, 'evaluasi'])
         ->middleware('permission:perencanaan.evaluate');
+
+    Route::put('/perencanaan/{perencanaan}/dokumentasi', [PerencanaanKegiatanController::class, 'updateDokumentasi']);
 
     // Checklist aktivitas per kegiatan (Humas, Pimpinan read-only, dan PIC kegiatan yang ditunjuk)
     Route::get('/perencanaan/{perencanaan}/checklist', [ChecklistAktivitasController::class, 'index']);

@@ -41,6 +41,10 @@ class PerencanaanKegiatanController extends Controller
             $query->where('lingkup', $request->query('lingkup'));
         }
 
+        if ($request->filled('bidang')) {
+            $query->where('bidang_humas', $request->query('bidang'));
+        }
+
         if ($request->filled('tahun')) {
             $query->where('tahun_perencanaan', (int) $request->query('tahun'));
         }
@@ -78,13 +82,17 @@ class PerencanaanKegiatanController extends Controller
                 'nama_kegiatan',
                 'tujuan',
                 'lingkup',
+                'bidang_humas',
                 'tahun_perencanaan',
                 'unit_pengaju_id',
                 'unit_terlibat_ids',
                 'pic_name',
                 'pic_user_id',
                 'anggaran',
+                'lokasi_kegiatan',
                 'deskripsi',
+                'tautan_dokumentasi',
+                'penanggung_jawab_dokumentasi',
                 'status',
                 'catatan_evaluasi',
                 'keputusan_evaluasi',
@@ -146,6 +154,7 @@ class PerencanaanKegiatanController extends Controller
             'nama_kegiatan' => 'required|string|max:255',
             'tujuan' => 'nullable|string',
             'lingkup' => 'required|string|in:unit,yayasan,lintas_unit,lintas_unit_besar',
+            'bidang_humas' => 'nullable|string|max:60',
             'tahun_perencanaan' => 'nullable|integer|min:2020|max:2100',
             'referensi_kegiatan_id' => 'nullable|integer|exists:perencanaan_kegiatan,id',
             'unit_terlibat_ids' => 'nullable|array',
@@ -155,7 +164,12 @@ class PerencanaanKegiatanController extends Controller
             'pic_user_id' => 'nullable|integer',
             'pic_mdm_karyawan_id' => 'nullable|integer',
             'anggaran' => 'nullable|numeric|min:0',
+            'lokasi_kegiatan' => 'nullable|string|max:255',
+            'jumlah_peserta' => 'nullable|integer|min:0',
             'deskripsi' => 'nullable|string',
+            'tautan_dokumentasi' => 'nullable|string|max:500',
+            'catatan_dokumentasi' => 'nullable|string',
+            'penanggung_jawab_dokumentasi' => 'nullable|string|max:255',
             'checklist' => 'nullable|array',
             'checklist.*.judul_tugas' => 'required_with:checklist|string|max:255',
             'checklist.*.tahap' => 'nullable|string|in:persiapan,pelaksanaan,pasca_kegiatan',
@@ -229,6 +243,7 @@ class PerencanaanKegiatanController extends Controller
             'nama_kegiatan' => 'sometimes|string|max:255',
             'tujuan' => 'nullable|string',
             'lingkup' => 'sometimes|string|in:unit,yayasan,lintas_unit,lintas_unit_besar',
+            'bidang_humas' => 'nullable|string|max:60',
             'tahun_perencanaan' => 'nullable|integer|min:2020|max:2100',
             'referensi_kegiatan_id' => 'nullable|integer|exists:perencanaan_kegiatan,id',
             'unit_terlibat_ids' => 'nullable|array',
@@ -238,7 +253,12 @@ class PerencanaanKegiatanController extends Controller
             'pic_user_id' => 'nullable|integer',
             'pic_mdm_karyawan_id' => 'nullable|integer',
             'anggaran' => 'nullable|numeric|min:0',
+            'lokasi_kegiatan' => 'nullable|string|max:255',
+            'jumlah_peserta' => 'nullable|integer|min:0',
             'deskripsi' => 'nullable|string',
+            'tautan_dokumentasi' => 'nullable|string|max:500',
+            'catatan_dokumentasi' => 'nullable|string',
+            'penanggung_jawab_dokumentasi' => 'nullable|string|max:255',
         ]);
 
         if (!empty($validated['pic_mdm_karyawan_id'])) {
@@ -475,12 +495,20 @@ class PerencanaanKegiatanController extends Controller
             'catatan_evaluasi' => 'required|string',
             'keputusan_evaluasi' => 'nullable|string|in:dilanjutkan_tahun_berikutnya,dilanjutkan_dengan_perbaikan,tidak_dilanjutkan',
             'rekomendasi_tahun_berikutnya' => 'nullable|string',
+            'jumlah_peserta' => 'nullable|integer|min:0',
+            'tautan_dokumentasi' => 'nullable|string|max:500',
+            'catatan_dokumentasi' => 'nullable|string',
+            'penanggung_jawab_dokumentasi' => 'nullable|string|max:255',
         ]);
 
         $perencanaan->update([
             'catatan_evaluasi' => $validated['catatan_evaluasi'],
             'keputusan_evaluasi' => $validated['keputusan_evaluasi'] ?? 'dilanjutkan_tahun_berikutnya',
             'rekomendasi_tahun_berikutnya' => $validated['rekomendasi_tahun_berikutnya'] ?? null,
+            'jumlah_peserta' => array_key_exists('jumlah_peserta', $validated) ? $validated['jumlah_peserta'] : $perencanaan->jumlah_peserta,
+            'tautan_dokumentasi' => array_key_exists('tautan_dokumentasi', $validated) ? $validated['tautan_dokumentasi'] : $perencanaan->tautan_dokumentasi,
+            'catatan_dokumentasi' => array_key_exists('catatan_dokumentasi', $validated) ? $validated['catatan_dokumentasi'] : $perencanaan->catatan_dokumentasi,
+            'penanggung_jawab_dokumentasi' => array_key_exists('penanggung_jawab_dokumentasi', $validated) ? $validated['penanggung_jawab_dokumentasi'] : $perencanaan->penanggung_jawab_dokumentasi,
             'status' => 'selesai',
         ]);
 
@@ -494,6 +522,40 @@ class PerencanaanKegiatanController extends Controller
             'status' => 'success',
             'message' => 'Evaluasi kegiatan berhasil disimpan.',
             'data' => $perencanaan,
+        ]);
+    }
+
+    /**
+     * Memperbarui catatan dokumentasi & realisasi lapangan (Humas atau PIC / Bagian Dokumentasi kegiatan).
+     */
+    public function updateDokumentasi(Request $request, PerencanaanKegiatan $perencanaan): JsonResponse
+    {
+        $user = $request->user();
+        $isPic = $perencanaan->pic_user_id !== null && $perencanaan->pic_user_id === $user->id;
+        $hasHumasPerm = $user->can('perencanaan.update') || $user->can('perencanaan.evaluate');
+
+        if (!$hasHumasPerm && !$isPic) {
+            return response()->json(['message' => 'Anda tidak berwenang memperbarui dokumentasi kegiatan ini.'], 403);
+        }
+
+        if (!$isPic && $user->isUnitScope() && $perencanaan->unit_pengaju_id !== $user->unit_id) {
+            return response()->json(['message' => 'Akses ditolak untuk kegiatan unit lain.'], 403);
+        }
+
+        $validated = $request->validate([
+            'lokasi_kegiatan'              => 'nullable|string|max:255',
+            'jumlah_peserta'               => 'nullable|integer|min:0',
+            'tautan_dokumentasi'           => 'nullable|string|max:500',
+            'catatan_dokumentasi'          => 'nullable|string',
+            'penanggung_jawab_dokumentasi' => 'nullable|string|max:255',
+        ]);
+
+        $perencanaan->update($validated);
+
+        return response()->json([
+            'status'  => 'success',
+            'message' => 'Dokumentasi kegiatan berhasil disimpan.',
+            'data'    => $perencanaan->fresh(),
         ]);
     }
 }

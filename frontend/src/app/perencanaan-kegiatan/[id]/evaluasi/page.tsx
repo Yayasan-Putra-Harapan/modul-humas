@@ -22,6 +22,10 @@ export default function EvaluasiKegiatanPage() {
   const [catatanEvaluasi, setCatatanEvaluasi] = useState("");
   const [keputusan, setKeputusan] = useState("dilanjutkan_tahun_berikutnya");
   const [rekomendasi, setRekomendasi] = useState("");
+  const [jumlahPeserta, setJumlahPeserta] = useState("");
+  const [tautanDokumentasi, setTautanDokumentasi] = useState("");
+  const [pjDokumentasi, setPjDokumentasi] = useState("");
+  const [catatanDokumentasi, setCatatanDokumentasi] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,6 +47,10 @@ export default function EvaluasiKegiatanPage() {
           catatan_evaluasi: catatanEvaluasi,
           keputusan_evaluasi: keputusan,
           rekomendasi_tahun_berikutnya: rekomendasi || undefined,
+          jumlah_peserta: jumlahPeserta ? Number(jumlahPeserta) : null,
+          tautan_dokumentasi: tautanDokumentasi || undefined,
+          penanggung_jawab_dokumentasi: pjDokumentasi || undefined,
+          catatan_dokumentasi: catatanDokumentasi || undefined,
         }),
       });
       const json = await r.json();
@@ -151,6 +159,56 @@ export default function EvaluasiKegiatanPage() {
                 placeholder="Tuliskan rekomendasi konkret sebagai referensi penyusunan program tahun depan..."
                 className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-blue-500"
               />
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 border-t border-slate-100 pt-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-800">
+                  Jumlah Peserta / Hadirin (Opsional)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={jumlahPeserta}
+                  onChange={(e) => setJumlahPeserta(e.target.value)}
+                  placeholder="Contoh: 120"
+                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-800">
+                  Bagian / PJ Dokumentasi (Opsional)
+                </label>
+                <input
+                  value={pjDokumentasi}
+                  onChange={(e) => setPjDokumentasi(e.target.value)}
+                  placeholder="Nama petugas dokumentasi"
+                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-blue-500"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="mb-1.5 block text-sm font-semibold text-slate-800">
+                  Tautan Folder Dokumentasi Foto / Video / Berkas (Opsional)
+                </label>
+                <input
+                  value={tautanDokumentasi}
+                  onChange={(e) => setTautanDokumentasi(e.target.value)}
+                  placeholder="https://drive.google.com/..."
+                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-blue-500"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="mb-1.5 block text-sm font-semibold text-slate-800">
+                  Catatan Dokumentasi (Opsional)
+                </label>
+                <textarea
+                  rows={2}
+                  value={catatanDokumentasi}
+                  onChange={(e) => setCatatanDokumentasi(e.target.value)}
+                  placeholder="Ringkasan foto, notulensi, atau arsip berkas yang disimpan..."
+                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-blue-500"
+                />
+              </div>
             </div>
           </section>
 

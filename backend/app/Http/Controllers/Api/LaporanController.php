@@ -61,12 +61,12 @@ class LaporanController extends Controller
             fwrite($out, "\xEF\xBB\xBF");
 
             if ($kategori === 'interaksi') {
-                fputcsv($out, ['ID', 'Unit ID', 'Tanggal', 'Jenis', 'Topik', 'Sumber', 'Deskripsi']);
+                fputcsv($out, ['ID', 'Unit ID', 'Tanggal', 'Jenis', 'Bidang Humas', 'Topik', 'Sumber', 'Deskripsi']);
                 Interaksi::forUser($user)->latest('tanggal_interaksi')->chunk(200, function ($rows) use ($out) {
                     foreach ($rows as $r) {
                         fputcsv($out, [
                             $r->id, $r->unit_id ?? 'Yayasan', $r->tanggal_interaksi,
-                            $r->jenis_interaksi, $r->topik_interaksi, $r->sumber_interaksi, $r->deskripsi,
+                            $r->jenis_interaksi, $r->bidang_humas ?? '-', $r->topik_interaksi, $r->sumber_interaksi, $r->deskripsi,
                         ]);
                     }
                 });
@@ -81,7 +81,7 @@ class LaporanController extends Controller
                     }
                 });
             } elseif ($kategori === 'kegiatan') {
-                fputcsv($out, ['ID', 'Nama Kegiatan', 'Lingkup', 'Tanggal Mulai', 'Tanggal Selesai', 'PIC', 'Anggaran', 'Checklist Selesai', 'Total Checklist', 'Progres (%)', 'Status']);
+                fputcsv($out, ['ID', 'Nama Kegiatan', 'Bidang Humas', 'Lingkup', 'Tanggal Mulai', 'Tanggal Selesai', 'Lokasi', 'PIC', 'PJ Dokumentasi', 'Jumlah Peserta', 'Anggaran', 'Tautan Dokumentasi', 'Checklist Selesai', 'Total Checklist', 'Progres (%)', 'Status']);
                 PerencanaanKegiatan::forUser($user)
                     ->withCount([
                         'checklist as checklist_total',
@@ -91,8 +91,9 @@ class LaporanController extends Controller
                     ->chunk(200, function ($rows) use ($out) {
                         foreach ($rows as $r) {
                             fputcsv($out, [
-                                $r->id, $r->nama_kegiatan, $r->lingkup, $r->tanggal_mulai,
-                                $r->tanggal_selesai, $r->pic_name, $r->anggaran,
+                                $r->id, $r->nama_kegiatan, $r->bidang_humas ?? '-', $r->lingkup, $r->tanggal_mulai,
+                                $r->tanggal_selesai, $r->lokasi_kegiatan ?? '-', $r->pic_name, $r->penanggung_jawab_dokumentasi ?? '-',
+                                $r->jumlah_peserta ?? '-', $r->anggaran, $r->tautan_dokumentasi ?? '-',
                                 $r->checklist_selesai, $r->checklist_total, $r->progres_persen, $r->status,
                             ]);
                         }

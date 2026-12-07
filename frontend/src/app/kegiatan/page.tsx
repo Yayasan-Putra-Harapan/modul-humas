@@ -7,6 +7,7 @@ import { Plus, Search, Eye, CalendarDays, CheckCircle2, Clock } from "lucide-rea
 import { useMdmUnits } from "@/lib/use-mdm-units";
 import { formatTanggal } from "@/lib/format-date";
 import { fetchCurrentUser } from "@/lib/current-user";
+import { BIDANG_HUMAS_OPTIONS, getBidangHumasLabel } from "@/lib/bidang-humas";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -14,6 +15,7 @@ type KegiatanItem = {
   id: number;
   nama_kegiatan: string;
   lingkup: string;
+  bidang_humas?: string | null;
   tahun_perencanaan?: number;
   unit_pengaju_id: number | null;
   tanggal_mulai: string;
@@ -37,6 +39,7 @@ export default function KegiatanPage() {
   const [permissions, setPermissions] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("semua");
+  const [filterBidang, setFilterBidang] = useState("semua");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -56,7 +59,8 @@ export default function KegiatanPage() {
   const filteredData = items.filter((item) => {
     const cocokNama = item.nama_kegiatan.toLowerCase().includes(search.toLowerCase());
     const cocokStatus = status === "semua" || item.status === status;
-    return cocokNama && cocokStatus;
+    const cocokBidang = filterBidang === "semua" || item.bidang_humas === filterBidang;
+    return cocokNama && cocokStatus && cocokBidang;
   });
 
   return (
@@ -127,9 +131,22 @@ export default function KegiatanPage() {
             </div>
 
             <select
+              value={filterBidang}
+              onChange={(e) => setFilterBidang(e.target.value)}
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm sm:w-64"
+            >
+              <option value="semua">Semua Bidang Humas</option>
+              {BIDANG_HUMAS_OPTIONS.map((b) => (
+                <option key={b.value} value={b.value}>
+                  {b.label}
+                </option>
+              ))}
+            </select>
+
+            <select
               value={status}
               onChange={(e) => setStatus(e.target.value)}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm sm:w-56"
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm sm:w-52"
             >
               <option value="semua">Semua Status</option>
               <option value="menunggu_persetujuan">Menunggu Persetujuan</option>
@@ -160,7 +177,14 @@ export default function KegiatanPage() {
                     <tr key={item.id} className="hover:bg-slate-50">
                       <td className="px-4 py-3">
                         <div className="font-medium text-slate-900">{item.nama_kegiatan}</div>
-                        <div className="text-xs text-slate-400">Tahun {item.tahun_perencanaan ?? 2026}</div>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
+                          <span>Tahun {item.tahun_perencanaan ?? 2026}</span>
+                          {item.bidang_humas && (
+                            <span className="rounded bg-[#eaf1ff] px-1.5 py-0.5 text-[10px] font-semibold text-[#1d5fd6]">
+                              {getBidangHumasLabel(item.bidang_humas)}
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-4 py-3 capitalize">
                         <div>{item.lingkup.replace("_", " ")}</div>
@@ -195,13 +219,21 @@ export default function KegiatanPage() {
                         )}
                       </td>
                       <td className="px-4 py-3">
-                        <Link
-                          href={`/perencanaan-kegiatan/${item.id}`}
-                          className="inline-flex items-center gap-1 font-medium text-blue-600 hover:underline"
-                        >
-                          <Eye className="h-3.5 w-3.5" strokeWidth={1.75} />
-                          <span>Detail</span>
-                        </Link>
+                        <div className="flex items-center gap-3">
+                          <Link
+                            href={`/perencanaan-kegiatan/${item.id}`}
+                            className="inline-flex items-center gap-1 font-medium text-blue-600 hover:underline"
+                          >
+                            <Eye className="h-3.5 w-3.5" strokeWidth={1.75} />
+                            <span>Detail</span>
+                          </Link>
+                          <Link
+                            href={`/perencanaan-kegiatan/${item.id}/laporan`}
+                            className="text-xs font-medium text-[#0b1f4b] hover:underline"
+                          >
+                            Laporan
+                          </Link>
+                        </div>
                       </td>
                     </tr>
                   ))

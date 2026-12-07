@@ -16,6 +16,7 @@ class PerencanaanKegiatan extends Model
         'nama_kegiatan',
         'tujuan',
         'lingkup',
+        'bidang_humas',
         'tahun_perencanaan',
         'referensi_kegiatan_id',
         'unit_pengaju_id',
@@ -25,7 +26,12 @@ class PerencanaanKegiatan extends Model
         'pic_name',
         'pic_user_id',
         'anggaran',
+        'lokasi_kegiatan',
+        'jumlah_peserta',
         'deskripsi',
+        'tautan_dokumentasi',
+        'catatan_dokumentasi',
+        'penanggung_jawab_dokumentasi',
         'status',
         'pengaju_user_id',
         'catatan_evaluasi',
@@ -39,6 +45,7 @@ class PerencanaanKegiatan extends Model
         'tanggal_selesai' => 'date:Y-m-d',
         'anggaran' => 'decimal:2',
         'tahun_perencanaan' => 'integer',
+        'jumlah_peserta' => 'integer',
     ];
 
     protected $appends = [

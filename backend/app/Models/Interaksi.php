@@ -16,6 +16,7 @@ class Interaksi extends Model
         'unit_id',
         'tanggal_interaksi',
         'jenis_interaksi',
+        'bidang_humas',
         'topik_interaksi',
         'deskripsi',
         'sumber_interaksi',

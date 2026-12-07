@@ -25,6 +25,10 @@ class InteraksiController extends Controller
             $query->where('jenis_interaksi', $request->query('jenis'));
         }
 
+        if ($request->filled('bidang')) {
+            $query->where('bidang_humas', $request->query('bidang'));
+        }
+
         if ($request->filled('status')) {
             $query->where('status', $request->query('status'));
         }
@@ -70,6 +74,7 @@ class InteraksiController extends Controller
             'unit_id' => 'nullable|integer',
             'tanggal_interaksi' => 'required|date',
             'jenis_interaksi' => 'required|string|max:100',
+            'bidang_humas' => 'nullable|string|max:60',
             'topik_interaksi' => 'required|string|max:255',
             'deskripsi' => 'nullable|string',
             'sumber_interaksi' => 'required|string|max:100',
@@ -106,6 +111,7 @@ class InteraksiController extends Controller
         $validated = $request->validate([
             'tanggal_interaksi' => 'sometimes|date',
             'jenis_interaksi' => 'sometimes|string|max:100',
+            'bidang_humas' => 'nullable|string|max:60',
             'topik_interaksi' => 'sometimes|string|max:255',
             'deskripsi' => 'nullable|string',
             'sumber_interaksi' => 'sometimes|string|max:100',

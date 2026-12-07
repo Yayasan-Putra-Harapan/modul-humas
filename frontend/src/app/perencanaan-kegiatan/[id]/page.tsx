@@ -6,7 +6,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMdmUnits } from "@/lib/use-mdm-units";
 import { formatTanggal } from "@/lib/format-date";
-import { CheckCircle2, XCircle, Send, ClipboardCheck, History, ListChecks, Plus, Trash2 } from "lucide-react";
+import { CheckCircle2, XCircle, Send, ClipboardCheck, History, ListChecks, Plus, Trash2, Printer, Camera, ExternalLink } from "lucide-react";
+import { getBidangHumasLabel } from "@/lib/bidang-humas";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -44,6 +45,7 @@ type PerencanaanDetail = {
   nama_kegiatan: string;
   tujuan: string | null;
   lingkup: string;
+  bidang_humas?: string | null;
   tahun_perencanaan: number;
   unit_pengaju_id: number | null;
   unit_terlibat_ids: number[] | null;
@@ -52,7 +54,12 @@ type PerencanaanDetail = {
   pic_name: string | null;
   pic_user_id?: number | null;
   anggaran: string | null;
+  lokasi_kegiatan?: string | null;
+  jumlah_peserta?: number | null;
   deskripsi: string | null;
+  tautan_dokumentasi?: string | null;
+  catatan_dokumentasi?: string | null;
+  penanggung_jawab_dokumentasi?: string | null;
   status: string;
   catatan_evaluasi: string | null;
   keputusan_evaluasi: string | null;
@@ -114,6 +121,15 @@ export default function DetailPerencanaanPage() {
   const [newBatas, setNewBatas] = useState("");
   const [checklistBusy, setChecklistBusy] = useState(false);
 
+  // Dokumentasi & realisasi lapangan
+  const [editingDok, setEditingDok] = useState(false);
+  const [dokTautan, setDokTautan] = useState("");
+  const [dokPj, setDokPj] = useState("");
+  const [dokPeserta, setDokPeserta] = useState("");
+  const [dokLokasi, setDokLokasi] = useState("");
+  const [dokCatatan, setDokCatatan] = useState("");
+  const [savingDok, setSavingDok] = useState(false);
+
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
@@ -129,11 +145,54 @@ export default function DetailPerencanaanPage() {
       if (pRes.ok) {
         const d = await pRes.json();
         setItem(d.data);
+        setDokTautan(d.data?.tautan_dokumentasi ?? "");
+        setDokPj(d.data?.penanggung_jawab_dokumentasi ?? "");
+        setDokPeserta(
+          d.data?.jumlah_peserta !== null && d.data?.jumlah_peserta !== undefined
+            ? String(d.data.jumlah_peserta)
+            : ""
+        );
+        setDokLokasi(d.data?.lokasi_kegiatan ?? "");
+        setDokCatatan(d.data?.catatan_dokumentasi ?? "");
       }
     } finally {
       setLoading(false);
     }
   }, [id]);
+
+  async function handleSaveDokumentasi(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingDok(true);
+    setNotice(null);
+    try {
+      const r = await fetch(`${API}/api/perencanaan/${id}/dokumentasi`, {
+        method: "PUT",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "X-XSRF-TOKEN": getXsrfToken(),
+        },
+        body: JSON.stringify({
+          tautan_dokumentasi: dokTautan || null,
+          penanggung_jawab_dokumentasi: dokPj || null,
+          jumlah_peserta: dokPeserta ? Number(dokPeserta) : null,
+          lokasi_kegiatan: dokLokasi || null,
+          catatan_dokumentasi: dokCatatan || null,
+        }),
+      });
+      const j = await r.json();
+      if (r.ok) {
+        setEditingDok(false);
+        setNotice(j.message ?? "Dokumentasi kegiatan disimpan.");
+        loadData();
+      } else {
+        setNotice(j.message ?? "Gagal menyimpan dokumentasi kegiatan.");
+      }
+    } finally {
+      setSavingDok(false);
+    }
+  }
 
   useEffect(() => {
     loadData();
@@ -332,6 +391,13 @@ export default function DetailPerencanaanPage() {
               <span className="rounded-full bg-slate-200 px-3 py-1 text-xs font-semibold uppercase text-slate-700">
                 {item.status.replace("_", " ")}
               </span>
+              <Link
+                href={`/perencanaan-kegiatan/${item.id}/laporan`}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#0b1f4b]/30 bg-white px-3.5 py-2 text-xs font-semibold text-[#0b1f4b] transition hover:bg-[#0b1f4b] hover:text-white"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                <span>Laporan Kegiatan</span>
+              </Link>
               {canSubmit && (
                 <button
                   disabled={busy}
@@ -380,6 +446,10 @@ export default function DetailPerencanaanPage() {
             <h2 className="mb-4 text-base font-semibold text-slate-900">Informasi Kegiatan</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 text-sm">
               <div>
+                <p className="text-slate-500">Bidang Humas</p>
+                <p className="mt-1 font-medium text-[#0b1f4b]">{getBidangHumasLabel(item.bidang_humas)}</p>
+              </div>
+              <div>
                 <p className="text-slate-500">Lingkup</p>
                 <p className="mt-1 font-medium capitalize">{item.lingkup.replace("_", " ")}</p>
               </div>
@@ -392,13 +462,19 @@ export default function DetailPerencanaanPage() {
                 </p>
               </div>
               <div>
+                <p className="text-slate-500">Lokasi / Tempat</p>
+                <p className="mt-1 font-medium">{item.lokasi_kegiatan || "-"}</p>
+              </div>
+              <div>
                 <p className="text-slate-500">PIC Kegiatan</p>
                 <p className="mt-1 font-medium">{item.pic_name ?? "-"}</p>
               </div>
               <div>
                 <p className="text-slate-500">Anggaran</p>
                 <p className="mt-1 font-medium">
-                  {item.anggaran ? `Rp ${Number(item.anggaran).toLocaleString("id-ID")}` : "-"}
+                  {item.anggaran && Number(item.anggaran) > 0
+                    ? `Rp ${Number(item.anggaran).toLocaleString("id-ID")}`
+                    : "Tanpa anggaran khusus (opsional)"}
                 </p>
               </div>
               <div className="sm:col-span-2">
@@ -606,6 +682,138 @@ export default function DetailPerencanaanPage() {
                   </form>
                 )}
               </div>
+            )}
+          </section>
+
+          {/* Dokumentasi & Realisasi Lapangan (Bagian Dokumentasi / PIC) */}
+          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Camera className="h-5 w-5 text-[#1d5fd6]" />
+                <div>
+                  <h2 className="text-base font-semibold text-[#0b1f4b]">Dokumentasi &amp; Data Pelaksanaan</h2>
+                  <p className="text-xs text-slate-500">
+                    Arsip tautan foto/dokumen kegiatan, PJ dokumentasi, dan jumlah peserta untuk bahan Laporan Kegiatan.
+                  </p>
+                </div>
+              </div>
+              {(permissions.includes("perencanaan.update") ||
+                permissions.includes("perencanaan.evaluate") ||
+                (userId !== null && item.pic_user_id === userId)) && (
+                <button
+                  type="button"
+                  onClick={() => setEditingDok((v) => !v)}
+                  className="rounded-lg border border-[#1d5fd6]/30 bg-[#eaf1ff] px-3 py-1.5 text-xs font-semibold text-[#0b1f4b] hover:bg-[#dce8ff]"
+                >
+                  {editingDok ? "Tutup Form" : "Isi / Edit Dokumentasi"}
+                </button>
+              )}
+            </div>
+
+            {!editingDok ? (
+              <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+                <div>
+                  <p className="text-slate-500">Bagian / PJ Dokumentasi</p>
+                  <p className="mt-1 font-medium">{item.penanggung_jawab_dokumentasi || "-"}</p>
+                </div>
+                <div>
+                  <p className="text-slate-500">Jumlah Peserta / Hadirin</p>
+                  <p className="mt-1 font-medium">
+                    {item.jumlah_peserta !== null && item.jumlah_peserta !== undefined
+                      ? `${item.jumlah_peserta.toLocaleString("id-ID")} orang`
+                      : "-"}
+                  </p>
+                </div>
+                <div className="sm:col-span-2">
+                  <p className="text-slate-500">Tautan Folder Dokumentasi</p>
+                  {item.tautan_dokumentasi ? (
+                    <a
+                      href={item.tautan_dokumentasi}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-1 inline-flex items-center gap-1.5 font-medium text-[#1d5fd6] hover:underline"
+                    >
+                      <span>{item.tautan_dokumentasi}</span>
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  ) : (
+                    <p className="mt-1 text-slate-400">Belum ada tautan dokumentasi.</p>
+                  )}
+                </div>
+                {item.catatan_dokumentasi && (
+                  <div className="sm:col-span-2">
+                    <p className="text-slate-500">Catatan Dokumentasi</p>
+                    <p className="mt-1 text-slate-700">{item.catatan_dokumentasi}</p>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <form onSubmit={handleSaveDokumentasi} className="mt-3 grid grid-cols-1 gap-3 border-t border-slate-100 pt-4 text-sm sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">PJ Dokumentasi</label>
+                  <input
+                    value={dokPj}
+                    onChange={(e) => setDokPj(e.target.value)}
+                    placeholder="Nama petugas dokumentasi"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">Jumlah Peserta (Orang)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={dokPeserta}
+                    onChange={(e) => setDokPeserta(e.target.value)}
+                    placeholder="Contoh: 150"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">Lokasi Kegiatan</label>
+                  <input
+                    value={dokLokasi}
+                    onChange={(e) => setDokLokasi(e.target.value)}
+                    placeholder="Aula / Lapangan / Masjid"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">Tautan Foto / Google Drive</label>
+                  <input
+                    value={dokTautan}
+                    onChange={(e) => setDokTautan(e.target.value)}
+                    placeholder="https://drive.google.com/..."
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">Catatan Dokumentasi</label>
+                  <textarea
+                    rows={2}
+                    value={dokCatatan}
+                    onChange={(e) => setDokCatatan(e.target.value)}
+                    placeholder="Ringkasan hasil dokumentasi, foto, atau notulensi..."
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div className="sm:col-span-2 flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditingDok(false)}
+                    className="rounded-lg border border-slate-300 px-4 py-1.5 text-xs font-medium"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingDok}
+                    className="rounded-lg bg-[#0b1f4b] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#1d5fd6] disabled:opacity-50"
+                  >
+                    {savingDok ? "Menyimpan..." : "Simpan Dokumentasi"}
+                  </button>
+                </div>
+              </form>
             )}
           </section>
 

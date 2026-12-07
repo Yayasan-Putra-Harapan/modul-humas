@@ -6,6 +6,7 @@ import AppSidebar from "@/components/app-sidebar";
 import Link from "next/link";
 import { History, Sparkles, ListChecks, Plus, Trash2 } from "lucide-react";
 import { fetchCurrentUser } from "@/lib/current-user";
+import { BIDANG_HUMAS_OPTIONS } from "@/lib/bidang-humas";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -21,8 +22,10 @@ type ReferensiKegiatan = {
   tahun_perencanaan: number;
   tujuan: string | null;
   lingkup: string;
+  bidang_humas?: string | null;
   pic_name: string | null;
   anggaran: string | null;
+  lokasi_kegiatan?: string | null;
   deskripsi: string | null;
   keputusan_evaluasi: string | null;
   catatan_evaluasi: string | null;
@@ -61,6 +64,9 @@ export default function TambahPerencanaanPage() {
   const [tahun, setTahun] = useState(String(new Date().getFullYear()));
   const [referensiId, setReferensiId] = useState("");
   const [lingkup, setLingkup] = useState("unit");
+  const [bidangHumas, setBidangHumas] = useState("");
+  const [lokasiKegiatan, setLokasiKegiatan] = useState("");
+  const [pjDokumentasi, setPjDokumentasi] = useState("");
   const [unitTerlibat, setUnitTerlibat] = useState<number[]>([]);
   const [tanggalMulai, setTanggalMulai] = useState("");
   const [tanggalSelesai, setTanggalSelesai] = useState("");
@@ -106,6 +112,8 @@ export default function TambahPerencanaanPage() {
     }
     if (selectedRef.pic_name && !picName) setPicName(selectedRef.pic_name);
     if (selectedRef.anggaran && !anggaran) setAnggaran(String(selectedRef.anggaran));
+    if (selectedRef.bidang_humas && !bidangHumas) setBidangHumas(selectedRef.bidang_humas);
+    if (selectedRef.lokasi_kegiatan && !lokasiKegiatan) setLokasiKegiatan(selectedRef.lokasi_kegiatan);
   }
 
   function toggleUnit(uid: number) {
@@ -131,6 +139,9 @@ export default function TambahPerencanaanPage() {
           tahun_perencanaan: Number(tahun),
           referensi_kegiatan_id: referensiId ? Number(referensiId) : null,
           lingkup: userRole === "humas_unit" ? "unit" : lingkup,
+          bidang_humas: bidangHumas || null,
+          lokasi_kegiatan: lokasiKegiatan || undefined,
+          penanggung_jawab_dokumentasi: pjDokumentasi || undefined,
           unit_terlibat_ids: lingkup === "lintas_unit" ? unitTerlibat : undefined,
           tanggal_mulai: tanggalMulai,
           tanggal_selesai: tanggalSelesai || tanggalMulai,
@@ -254,6 +265,22 @@ export default function TambahPerencanaanPage() {
               </select>
             </div>
 
+            <div>
+              <label className="mb-1.5 block text-sm font-medium">Bidang Humas</label>
+              <select
+                value={bidangHumas}
+                onChange={(e) => setBidangHumas(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-blue-500"
+              >
+                <option value="">-- Pilih Bidang Humas (Opsional) --</option>
+                {BIDANG_HUMAS_OPTIONS.map((b) => (
+                  <option key={b.value} value={b.value}>
+                    {b.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             {userRole !== "humas_unit" && (
               <div>
                 <label className="mb-1.5 block text-sm font-medium">Lingkup Kegiatan</label>
@@ -269,13 +296,35 @@ export default function TambahPerencanaanPage() {
             )}
 
             <div>
-              <label className="mb-1.5 block text-sm font-medium">Estimasi Anggaran (Rp)</label>
+              <label className="mb-1.5 block text-sm font-medium">Lokasi / Tempat Kegiatan</label>
+              <input
+                value={lokasiKegiatan}
+                onChange={(e) => setLokasiKegiatan(e.target.value)}
+                placeholder="Contoh: Aula Sekolah / Masjid Al-Ikhlas"
+                className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-blue-500"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-sm font-medium">
+                Estimasi Anggaran (Rp) <span className="text-xs font-normal text-slate-400">(Opsional)</span>
+              </label>
               <input
                 type="number"
                 min={0}
                 value={anggaran}
                 onChange={(e) => setAnggaran(e.target.value)}
-                placeholder="Contoh: 10000000"
+                placeholder="Kosongkan jika belum ada anggaran khusus"
+                className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-blue-500"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-sm font-medium">Bagian / PJ Dokumentasi (Opsional)</label>
+              <input
+                value={pjDokumentasi}
+                onChange={(e) => setPjDokumentasi(e.target.value)}
+                placeholder="Nama petugas dokumentasi foto/video"
                 className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-blue-500"
               />
             </div>

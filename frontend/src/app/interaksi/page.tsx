@@ -7,6 +7,7 @@ import { Plus, Eye, MessagesSquare, Calendar, Search } from "lucide-react";
 import { useMdmUnits } from "@/lib/use-mdm-units";
 import { formatTanggalWaktu } from "@/lib/format-date";
 import { fetchCurrentUser } from "@/lib/current-user";
+import { BIDANG_HUMAS_OPTIONS, getBidangHumasLabel } from "@/lib/bidang-humas";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -16,6 +17,7 @@ type InteraksiItem = {
   master_stakeholder_id: number | null;
   tanggal_interaksi: string;
   jenis_interaksi: string;
+  bidang_humas?: string | null;
   topik_interaksi: string;
   deskripsi: string | null;
   sumber_interaksi: string;
@@ -52,6 +54,7 @@ export default function InteraksiPage() {
   const [permissions, setPermissions] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("semua");
+  const [bidangFilter, setBidangFilter] = useState("semua");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -83,7 +86,9 @@ export default function InteraksiPage() {
       st === statusFilter ||
       item.masukan?.status_masukan === statusFilter;
 
-    return matchSearch && matchStatus;
+    const matchBidang = bidangFilter === "semua" || item.bidang_humas === bidangFilter;
+
+    return matchSearch && matchStatus && matchBidang;
   });
 
   return (
@@ -150,9 +155,21 @@ export default function InteraksiPage() {
                 />
               </div>
               <select
+                value={bidangFilter}
+                onChange={(e) => setBidangFilter(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 sm:w-64"
+              >
+                <option value="semua">Semua Bidang Humas</option>
+                {BIDANG_HUMAS_OPTIONS.map((b) => (
+                  <option key={b.value} value={b.value}>
+                    {b.label}
+                  </option>
+                ))}
+              </select>
+              <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 sm:w-64"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 sm:w-52"
               >
                 <option value="semua">Semua Status</option>
                 <option value="tercatat">Tercatat</option>
@@ -195,6 +212,11 @@ export default function InteraksiPage() {
                       <td className="px-5 py-4">
                         <div className="font-medium">{item.jenis_interaksi}</div>
                         <div className="text-xs text-slate-400">{item.sumber_interaksi}</div>
+                        {item.bidang_humas && (
+                          <span className="mt-1 inline-block rounded bg-[#eaf1ff] px-1.5 py-0.5 text-[10px] font-semibold text-[#1d5fd6]">
+                            {getBidangHumasLabel(item.bidang_humas)}
+                          </span>
+                        )}
                       </td>
                       <td className="max-w-xs px-5 py-4">
                         <div className="font-medium text-slate-800">{item.topik_interaksi}</div>

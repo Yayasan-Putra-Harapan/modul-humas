@@ -5,6 +5,7 @@ import { useEffect, useState, useCallback } from "react";
 import { Send, ClipboardCheck, Inbox, CheckCircle2, Clock, CalendarDays, ListChecks, Plus, Trash2 } from "lucide-react";
 import { formatTanggal, formatTanggalWaktu } from "@/lib/format-date";
 import { useMdmUnits } from "@/lib/use-mdm-units";
+import { getBidangHumasLabel } from "@/lib/bidang-humas";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -40,11 +41,17 @@ type TugasPic = {
   tujuan: string | null;
   deskripsi: string | null;
   lingkup: string;
+  bidang_humas?: string | null;
   tahun_perencanaan: number | null;
   unit_pengaju_id: number | null;
   tanggal_mulai: string;
   tanggal_selesai: string | null;
   anggaran: string | null;
+  lokasi_kegiatan?: string | null;
+  jumlah_peserta?: number | null;
+  tautan_dokumentasi?: string | null;
+  catatan_dokumentasi?: string | null;
+  penanggung_jawab_dokumentasi?: string | null;
   status: string;
   catatan_evaluasi: string | null;
   keputusan_evaluasi: string | null;
@@ -81,6 +88,9 @@ export default function PortalInternalPage() {
   const [evalCatatan, setEvalCatatan] = useState("");
   const [evalKeputusan, setEvalKeputusan] = useState("dilanjutkan_tahun_berikutnya");
   const [evalRekomendasi, setEvalRekomendasi] = useState("");
+  const [evalPeserta, setEvalPeserta] = useState("");
+  const [evalDokTautan, setEvalDokTautan] = useState("");
+  const [evalDokCatatan, setEvalDokCatatan] = useState("");
   const [newChecklistMap, setNewChecklistMap] = useState<Record<number, { judul: string; tahap: string; batas: string }>>({});
 
   const loadData = useCallback(async () => {
@@ -149,6 +159,9 @@ export default function PortalInternalPage() {
         catatan_evaluasi: evalCatatan,
         keputusan_evaluasi: evalKeputusan,
         rekomendasi_tahun_berikutnya: evalRekomendasi || null,
+        jumlah_peserta: evalPeserta ? Number(evalPeserta) : null,
+        tautan_dokumentasi: evalDokTautan || null,
+        catatan_dokumentasi: evalDokCatatan || null,
       }),
     });
     const json = await r.json();
@@ -158,6 +171,9 @@ export default function PortalInternalPage() {
       setEvalCatatan("");
       setEvalKeputusan("dilanjutkan_tahun_berikutnya");
       setEvalRekomendasi("");
+      setEvalPeserta("");
+      setEvalDokTautan("");
+      setEvalDokCatatan("");
       loadData();
     } else {
       setFeedback(json.message ?? "Gagal menyimpan evaluasi.");
@@ -376,6 +392,11 @@ export default function PortalInternalPage() {
                               setEvalCatatan("");
                               setEvalKeputusan("dilanjutkan_tahun_berikutnya");
                               setEvalRekomendasi("");
+                              setEvalPeserta(
+                                k.jumlah_peserta !== null && k.jumlah_peserta !== undefined ? String(k.jumlah_peserta) : ""
+                              );
+                              setEvalDokTautan(k.tautan_dokumentasi ?? "");
+                              setEvalDokCatatan(k.catatan_dokumentasi ?? "");
                             }}
                             className="shrink-0 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-emerald-700"
                           >
@@ -390,8 +411,15 @@ export default function PortalInternalPage() {
                         )}
                       </div>
 
-                      {(k.tujuan || k.deskripsi) && (
+                      {(k.tujuan || k.deskripsi || k.bidang_humas) && (
                         <div className="rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600 space-y-1">
+                          {k.bidang_humas && (
+                            <p>
+                              <span className="font-semibold text-slate-700">Bidang: </span>
+                              {getBidangHumasLabel(k.bidang_humas)}
+                              {k.lokasi_kegiatan ? ` · Lokasi: ${k.lokasi_kegiatan}` : ""}
+                            </p>
+                          )}
                           {k.tujuan && (
                             <p>
                               <span className="font-semibold text-slate-700">Tujuan: </span>
@@ -635,6 +663,45 @@ export default function PortalInternalPage() {
                     value={evalRekomendasi}
                     onChange={(e) => setEvalRekomendasi(e.target.value)}
                     placeholder="Saran perbaikan teknis, jadwal, atau anggaran untuk acuan perencanaan tahun depan..."
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-emerald-500"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Jumlah Peserta (Opsional)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={evalPeserta}
+                      onChange={(e) => setEvalPeserta(e.target.value)}
+                      placeholder="Contoh: 100"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-emerald-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Tautan Dokumentasi (Opsional)
+                    </label>
+                    <input
+                      value={evalDokTautan}
+                      onChange={(e) => setEvalDokTautan(e.target.value)}
+                      placeholder="https://drive.google.com/..."
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-emerald-500"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Catatan Dokumentasi (Opsional)
+                  </label>
+                  <input
+                    value={evalDokCatatan}
+                    onChange={(e) => setEvalDokCatatan(e.target.value)}
+                    placeholder="Ringkasan foto/video/notulensi kegiatan..."
                     className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-emerald-500"
                   />
                 </div>
