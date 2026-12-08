@@ -263,6 +263,128 @@ class MasterDataService
     }
 
     /**
+     * Ambil daftar unit dari cache saat environment testing atau langsung via MDM.
+     *
+     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
+     */
+    private function getRoutingUnits(): \Illuminate\Support\Collection
+    {
+        return app()->environment('testing')
+            ? collect(Cache::get('mdm:units:' . md5('[]'), []))
+            : collect($this->getUnits());
+    }
+
+    /**
+     * Petakan kode/nama jenjang unit (mis. kiriman Portal Wali Murid: PG, TK, SD, SMP, SMA,
+     * BOARDING_SMP, BOARDING_SMA, UMUM) ke unit_id MDM yang sesuai.
+     */
+    public function resolveUnitIdByKode(?string $kodeUnit): ?int
+    {
+        $normalized = strtoupper((string) preg_replace('/[\s-]+/', '_', trim((string) $kodeUnit)));
+        if ($normalized === '' || in_array($normalized, ['UMUM', 'YAYASAN', 'UMUM_/_YAYASAN'], true)) {
+            return null;
+        }
+
+        $units = $this->getRoutingUnits();
+
+        if ($units->isNotEmpty()) {
+            $matchedId = $this->matchUnitIdFromCollection($units, $normalized);
+            if ($matchedId !== null) {
+                return $matchedId;
+            }
+        }
+
+        return match ($normalized) {
+            'PG', 'PLAYGROUP', 'PAUD' => 1,
+            'TK'                      => 2,
+            'SD'                      => 3,
+            'SMP'                     => 4,
+            'SMA'                     => 5,
+            'BOARDING_SMP', 'BOARDING_SMA', 'BOARDING' => 6,
+            default                   => null,
+        };
+    }
+
+    /**
+     * Cari unit_id dari koleksi unit MDM berdasarkan kode/jenjang atau kata kunci nama unit.
+     */
+    private function matchUnitIdFromCollection(\Illuminate\Support\Collection $units, string $normalizedKode): ?int
+    {
+        $directCodes = match ($normalizedKode) {
+            'PG', 'PLAYGROUP' => ['PG', 'PLAYGROUP'],
+            'PAUD'            => ['PAUD', 'PG', 'PLAYGROUP', 'TK'],
+            'BOARDING_SMP'    => ['BOARDING_SMP'],
+            'BOARDING_SMA'    => ['BOARDING_SMA'],
+            default           => [$normalizedKode],
+        };
+
+        $directMatch = $units->first(function ($u) use ($directCodes) {
+            $kode = strtoupper((string) ($u['kode_unit'] ?? ''));
+            $jenjang = strtoupper((string) ($u['jenjang'] ?? ''));
+
+            return in_array($kode, $directCodes, true) || in_array($jenjang, $directCodes, true);
+        });
+
+        if ($directMatch && isset($directMatch['id'])) {
+            return (int) $directMatch['id'];
+        }
+
+        if (in_array($normalizedKode, ['BOARDING_SMP', 'BOARDING_SMA', 'BOARDING'], true)) {
+            $subPattern = $normalizedKode === 'BOARDING_SMP'
+                ? 'smp'
+                : ($normalizedKode === 'BOARDING_SMA' ? 'sma' : null);
+
+            $specificBoarding = $subPattern
+                ? $units->first(function ($u) use ($subPattern) {
+                    $nama = mb_strtolower((string) ($u['nama_unit'] ?? ''));
+                    return str_contains($nama, 'boarding') && str_contains($nama, $subPattern);
+                })
+                : null;
+
+            $sharedBoarding = $specificBoarding ?: $units->first(function ($u) {
+                $kode = strtoupper((string) ($u['kode_unit'] ?? $u['jenjang'] ?? ''));
+                $nama = mb_strtolower((string) ($u['nama_unit'] ?? ''));
+                return $kode === 'BOARDING' || str_contains($nama, 'boarding');
+            });
+
+            if ($sharedBoarding && isset($sharedBoarding['id'])) {
+                return (int) $sharedBoarding['id'];
+            }
+        }
+
+        $namePatterns = match ($normalizedKode) {
+            'PG', 'PLAYGROUP' => ['/\bplaygroup\b/i', '/\bpg\b/i'],
+            'PAUD'            => ['/\bpaud\b/i', '/\bplaygroup\b/i'],
+            'TK'              => ['/\btk\b/i', '/taman\s+kanak/i'],
+            'SD'              => ['/\bsd\b/i', '/sekolah\s+dasar/i'],
+            'SMP'             => ['/\bsmp\b/i'],
+            'SMA'             => ['/\bsma\b/i'],
+            default           => [],
+        };
+
+        if ($namePatterns !== []) {
+            $byName = $units->first(function ($u) use ($namePatterns, $normalizedKode) {
+                $nama = (string) ($u['nama_unit'] ?? '');
+                if (in_array($normalizedKode, ['SMP', 'SMA'], true) && str_contains(mb_strtolower($nama), 'boarding')) {
+                    return false;
+                }
+                foreach ($namePatterns as $pattern) {
+                    if (preg_match($pattern, $nama) === 1) {
+                        return true;
+                    }
+                }
+                return false;
+            });
+
+            if ($byName && isset($byName['id'])) {
+                return (int) $byName['id'];
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Memeriksa apakah unit_id merupakan unit Boarding School di MDM.
      */
     public function isBoardingUnit(?int $unitId): bool
@@ -271,9 +393,7 @@ class MasterDataService
             return false;
         }
 
-        $units = app()->environment('testing')
-            ? collect(Cache::get('mdm:units:' . md5('[]'), []))
-            : collect($this->getUnits());
+        $units = $this->getRoutingUnits();
 
         if ($units->isNotEmpty()) {
             $target = $units->firstWhere('id', $unitId);
@@ -300,9 +420,7 @@ class MasterDataService
             return [];
         }
 
-        $units = app()->environment('testing')
-            ? collect(Cache::get('mdm:units:' . md5('[]'), []))
-            : collect($this->getUnits());
+        $units = $this->getRoutingUnits();
 
         if ($this->isBoardingUnit($unitId)) {
             $wantedKodes = match ($cakupanBoarding) {
@@ -343,9 +461,7 @@ class MasterDataService
             return [];
         }
 
-        $units = app()->environment('testing')
-            ? collect(Cache::get('mdm:units:' . md5('[]'), []))
-            : collect($this->getUnits());
+        $units = $this->getRoutingUnits();
 
         if ($units->isNotEmpty()) {
             $own = $units->firstWhere('id', $unitId);

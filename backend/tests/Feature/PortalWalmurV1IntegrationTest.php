@@ -11,6 +11,7 @@ use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Http\Client\Request as HttpClientRequest;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
@@ -370,4 +371,137 @@ test('humas dapat menggabungkan chat berbeda kalimat ke satu masukan induk dan a
 
     expect($sentTicketIds)->toContain($t1->json('ticket_id'));
     expect($sentTicketIds)->toContain($t2->json('ticket_id'));
+});
+
+test('field unit dari portal walmur memetakan tiket ke humas unit tujuan dan memisahkan masukan antar unit', function () {
+    Cache::put('mdm:units:' . md5('[]'), [
+        ['id' => 1, 'kode_unit' => 'PG', 'nama_unit' => 'Playgroup Putra Harapan', 'jenjang' => 'PG'],
+        ['id' => 2, 'kode_unit' => 'TK', 'nama_unit' => 'TK Putra Harapan', 'jenjang' => 'TK'],
+        ['id' => 3, 'kode_unit' => 'SD', 'nama_unit' => 'SD Putra Harapan', 'jenjang' => 'SD'],
+        ['id' => 4, 'kode_unit' => 'SMP', 'nama_unit' => 'SMP Putra Harapan', 'jenjang' => 'SMP'],
+        ['id' => 5, 'kode_unit' => 'SMA', 'nama_unit' => 'SMA Putra Harapan', 'jenjang' => 'SMA'],
+        ['id' => 6, 'kode_unit' => 'BOARDING', 'nama_unit' => 'Boarding School Putra Harapan', 'jenjang' => 'BOARDING'],
+    ], now()->addMinutes(5));
+
+    $humasSmp      = createPortalWalmurActor('humas_unit', 4);
+    $humasSma      = createPortalWalmurActor('humas_unit', 5);
+    $humasBoarding = createPortalWalmurActor('humas_unit', 6);
+    $humasYayasan  = createPortalWalmurActor('humas_yayasan');
+
+    // 1. Keluhan unit SMP -> masuk ke humas_unit #4
+    $tSmp = $this->withToken('portal-walmur-test-bearer-token')
+        ->postJson('/api/v1/tiket', [
+            'client_msg_id' => (string) Str::uuid(),
+            'kategori'      => 'fasilitas',
+            'unit'          => 'SMP',
+            'judul'         => 'AC Kelas Rusak',
+            'isi'           => 'AC kelas 7A mati sejak pagi.',
+            'wali_ref'      => (string) Str::uuid(),
+        ])
+        ->assertStatus(201);
+
+    // 2. Judul sama tapi unit SMA -> tetap terpisah sebagai masukan ke-2 di unit #5
+    $tSma = $this->withToken('portal-walmur-test-bearer-token')
+        ->postJson('/api/v1/tiket', [
+            'client_msg_id' => (string) Str::uuid(),
+            'kategori'      => 'fasilitas',
+            'unit'          => 'SMA',
+            'judul'         => 'AC Kelas Rusak',
+            'isi'           => 'AC kelas 10B mati juga.',
+            'wali_ref'      => (string) Str::uuid(),
+        ])
+        ->assertStatus(201);
+
+    // 3. Keluhan BOARDING_SMP & BOARDING_SMA -> diarahkan ke unit BOARDING (#6)
+    $tBoardingSmp = $this->withToken('portal-walmur-test-bearer-token')
+        ->postJson('/api/v1/tiket', [
+            'client_msg_id' => (string) Str::uuid(),
+            'kategori'      => 'asrama',
+            'unit'          => 'BOARDING_SMP',
+            'judul'         => 'Air Kamar Mandi Asrama',
+            'isi'           => 'Aliran air asrama putra lantai 1 kecil.',
+            'wali_ref'      => (string) Str::uuid(),
+        ])
+        ->assertStatus(201);
+
+    // 4. Keluhan UMUM -> unit_id null, masuk ke humas_yayasan
+    $tUmum = $this->withToken('portal-walmur-test-bearer-token')
+        ->postJson('/api/v1/tiket', [
+            'client_msg_id' => (string) Str::uuid(),
+            'kategori'      => 'lainnya',
+            'unit'          => 'UMUM',
+            'judul'         => 'Info Beasiswa Yayasan',
+            'isi'           => 'Mohon informasi jadwal pendaftaran beasiswa.',
+            'wali_ref'      => (string) Str::uuid(),
+        ])
+        ->assertStatus(201);
+
+    $sSmp      = ChatSession::where('kode_sesi', $tSmp->json('ticket_id'))->firstOrFail();
+    $sSma      = ChatSession::where('kode_sesi', $tSma->json('ticket_id'))->firstOrFail();
+    $sBoarding = ChatSession::where('kode_sesi', $tBoardingSmp->json('ticket_id'))->firstOrFail();
+    $sUmum     = ChatSession::where('kode_sesi', $tUmum->json('ticket_id'))->firstOrFail();
+
+    expect($sSmp->unit_id)->toBe(4);
+    expect($sSma->unit_id)->toBe(5);
+    expect($sBoarding->unit_id)->toBe(6);
+    expect($sUmum->unit_id)->toBeNull();
+
+    // Masukan SMP vs SMA terpisah karena unit_id berbeda
+    expect(Masukan::count())->toBe(4);
+
+    // Notifikasi masuk ke humas_unit masing-masing (UMUM ke humas_yayasan)
+    expect(Notifikasi::where('user_id', $humasSmp->id)->count())->toBe(1);
+    expect(Notifikasi::where('user_id', $humasSma->id)->count())->toBe(1);
+    expect(Notifikasi::where('user_id', $humasBoarding->id)->count())->toBe(1);
+    expect(Notifikasi::where('user_id', $humasYayasan->id)->count())->toBe(1);
+
+    // Scope Live Chat: Humas SMP hanya melihat sesi SMP
+    Sanctum::actingAs($humasSmp);
+    $chatSmp = $this->getJson('/api/chat')->assertOk()->json('data.data');
+    expect(collect($chatSmp)->pluck('kode_sesi')->all())->toBe([$sSmp->kode_sesi]);
+});
+
+test('pemetaan unit portal walmur tetap berjalan dengan fallback saat cache mdm kosong', function () {
+    Cache::forget('mdm:units:' . md5('[]'));
+
+    createPortalWalmurActor('humas_unit', 1);
+    createPortalWalmurActor('humas_unit', 2);
+    createPortalWalmurActor('humas_unit', 6);
+
+    $tPg = $this->withToken('portal-walmur-test-bearer-token')
+        ->postJson('/api/v1/tiket', [
+            'client_msg_id' => (string) Str::uuid(),
+            'kategori'      => 'akademik',
+            'unit'          => 'PG',
+            'judul'         => 'Jadwal Sentra Playgroup',
+            'isi'           => 'Mohon info jadwal kegiatan sentra minggu ini.',
+            'wali_ref'      => (string) Str::uuid(),
+        ])
+        ->assertStatus(201);
+
+    $tTk = $this->withToken('portal-walmur-test-bearer-token')
+        ->postJson('/api/v1/tiket', [
+            'client_msg_id' => (string) Str::uuid(),
+            'kategori'      => 'fasilitas',
+            'unit'          => 'TK',
+            'judul'         => 'Mainan Halaman TK',
+            'isi'           => 'Ayunan di halaman TK perlu dicek bautnya.',
+            'wali_ref'      => (string) Str::uuid(),
+        ])
+        ->assertStatus(201);
+
+    $tBoardingSma = $this->withToken('portal-walmur-test-bearer-token')
+        ->postJson('/api/v1/tiket', [
+            'client_msg_id' => (string) Str::uuid(),
+            'kategori'      => 'asrama',
+            'unit'          => 'BOARDING_SMA',
+            'judul'         => 'Jadwal Kepulangan Asrama SMA',
+            'isi'           => 'Kapan jadwal perizinan pulang akhir bulan?',
+            'wali_ref'      => (string) Str::uuid(),
+        ])
+        ->assertStatus(201);
+
+    expect(ChatSession::where('kode_sesi', $tPg->json('ticket_id'))->value('unit_id'))->toBe(1);
+    expect(ChatSession::where('kode_sesi', $tTk->json('ticket_id'))->value('unit_id'))->toBe(2);
+    expect(ChatSession::where('kode_sesi', $tBoardingSma->json('ticket_id'))->value('unit_id'))->toBe(6);
 });

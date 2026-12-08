@@ -7,6 +7,8 @@ use App\Models\ChatMessage;
 use App\Models\ChatSession;
 use App\Models\Masukan;
 use App\Models\Notifikasi;
+use App\Models\User;
+use App\Services\MasterDataService;
 use App\Services\WaliMuridWebhookService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -16,6 +18,9 @@ use Illuminate\Support\Str;
 
 class PortalWalmurV1Controller extends Controller
 {
+    public function __construct(
+        private readonly MasterDataService $masterData,
+    ) {}
     /**
      * Validasi Bearer token (atau X-Integration-Token) dari Portal Wali Murid.
      */
@@ -74,6 +79,8 @@ class PortalWalmurV1Controller extends Controller
             'wali_ref'         => 'required|string|max:64',
             'anak_ref'         => 'nullable|string|max:64',
             'unit_id'          => 'nullable|integer',
+            'unit'             => 'nullable|string|max:30',
+            'jenjang'          => 'nullable|string|max:30',
             'nama_pengirim'    => 'nullable|string|max:255',
             'kontak_pengirim'  => 'nullable|string|max:100',
             'lampiran'         => 'nullable|array|max:10',
@@ -118,6 +125,10 @@ class PortalWalmurV1Controller extends Controller
                 $kodeSesi = 'PWM-' . strtoupper((string) Str::ulid());
                 $msgId    = 'M-' . strtoupper((string) Str::ulid());
 
+                $unitId = $validated['unit_id'] ?? $this->masterData->resolveUnitIdByKode(
+                    $validated['unit'] ?? $validated['jenjang'] ?? null
+                );
+
                 $waliShort = strtoupper(substr($validated['wali_ref'], 0, 8));
                 $namaPengirim = !empty($validated['nama_pengirim'])
                     ? $validated['nama_pengirim']
@@ -125,7 +136,7 @@ class PortalWalmurV1Controller extends Controller
 
                 $session = ChatSession::create([
                     'kode_sesi'         => $kodeSesi,
-                    'unit_id'           => $validated['unit_id'] ?? null,
+                    'unit_id'           => $unitId,
                     'external_wali_ref' => $validated['wali_ref'],
                     'external_anak_ref' => $validated['anak_ref'] ?? null,
                     'nama_pengirim'     => $namaPengirim,
@@ -152,7 +163,6 @@ class PortalWalmurV1Controller extends Controller
                 $interaksi = $session->syncToInteraksi(0);
 
                 // Cek apakah sudah ada Masukan aktif bertopik/judul sama di cakupan unit yang sama
-                $unitId = $validated['unit_id'] ?? null;
                 $normalizedJudul = mb_strtolower(trim($validated['judul']));
                 $existingMasukan = Masukan::whereIn('status_masukan', ['baru', 'diproses'])
                     ->whereRaw('LOWER(TRIM(judul_masukan)) = ?', [$normalizedJudul])
@@ -208,7 +218,12 @@ class PortalWalmurV1Controller extends Controller
         $message = $result['message'];
 
         if ($result['created']) {
-            if (!empty($session->unit_id)) {
+            $hasUnitHumas = !empty($session->unit_id) && User::role('humas_unit')
+                ->where('akses_aktif', true)
+                ->where('unit_id', (int) $session->unit_id)
+                ->exists();
+
+            if ($hasUnitHumas) {
                 Notifikasi::kirimUntukRole(
                     'humas_unit',
                     (int) $session->unit_id,
