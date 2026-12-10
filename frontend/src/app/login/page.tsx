@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   ArrowRight,
@@ -15,9 +15,11 @@ import {
   Megaphone,
   MessageCircle,
   Newspaper,
+  ShieldCheck,
   User,
 } from "lucide-react";
 import { setCurrentUserCache } from "@/lib/current-user";
+import { fetchSsoStatus, getBackendUrl } from "@/lib/sso";
 
 // Kalimat yang berganti otomatis di panel kiri
 const TAGLINES = [
@@ -35,8 +37,9 @@ const ORBIT_ITEMS = [
   { Icon: Newspaper, duration: 20, offset: 10, ring: "h-[190px] w-[190px]" },
 ];
 
-export default function LoginPage() {
+function LoginPageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const cardRef = useRef<HTMLDivElement | null>(null);
 
   const [login, setLogin] = useState("");
@@ -50,9 +53,47 @@ export default function LoginPage() {
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
   const [errorKey, setErrorKey] = useState(0);
+  const [ssoEnabled, setSsoEnabled] = useState(false);
+  const [ssoRedirectUrl, setSsoRedirectUrl] = useState("");
+  const [ssoChecking, setSsoChecking] = useState(false);
 
   const [greeting, setGreeting] = useState("Selamat datang");
   const [taglineIndex, setTaglineIndex] = useState(0);
+
+  const ssoErrorParam = searchParams.get("sso_error");
+  const autoSsoParam = searchParams.get("auto_sso");
+  const localParam = searchParams.get("local");
+
+  useEffect(() => {
+    if (ssoErrorParam) {
+      setError(ssoErrorParam);
+      setErrorKey((prev) => prev + 1);
+    }
+  }, [ssoErrorParam]);
+
+  useEffect(() => {
+    let active = true;
+    const shouldAutoRedirect = autoSsoParam === "1" && localParam !== "1" && !ssoErrorParam;
+    if (shouldAutoRedirect) {
+      setSsoChecking(true);
+    }
+
+    fetchSsoStatus().then((status) => {
+      if (!active) return;
+      setSsoEnabled(status.enabled);
+      setSsoRedirectUrl(status.redirect_url);
+
+      if (shouldAutoRedirect && status.enabled) {
+        window.location.replace(status.redirect_url);
+        return;
+      }
+      setSsoChecking(false);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [autoSsoParam, localParam, ssoErrorParam]);
 
   // Efek tilt 3D halus + posisi sorotan cahaya pada kartu
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50 });
@@ -94,17 +135,6 @@ export default function LoginPage() {
 
   const handlePasswordKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
     setCapsLock(e.getModifierState("CapsLock"));
-  };
-
-  const getBackendUrl = () => {
-    if (process.env.NEXT_PUBLIC_API_URL) return process.env.NEXT_PUBLIC_API_URL;
-    if (
-      typeof window !== "undefined" &&
-      window.location.hostname === "127.0.0.1"
-    ) {
-      return "http://127.0.0.1:8000";
-    }
-    return "http://localhost:8000";
   };
 
   function showError(message: string) {
@@ -388,6 +418,34 @@ export default function LoginPage() {
               </p>
             </div>
 
+            {ssoChecking ? (
+              <div className="mb-5 flex items-center justify-center gap-2.5 rounded-2xl border border-[#76c6f0]/50 bg-[#f0f7ff] px-4 py-4 text-sm font-medium text-[#0f2b4c]">
+                <Loader2 className="h-4 w-4 animate-spin text-[#1d4f8a]" />
+                <span>Menghubungkan ke SSO Yayasan Putra Harapan...</span>
+              </div>
+            ) : ssoEnabled && (
+              <div className="mb-6">
+                <a
+                  href={ssoRedirectUrl}
+                  className="group relative flex w-full items-center justify-center gap-2.5 overflow-hidden rounded-xl bg-[#0f2b4c] px-5 py-3.5 text-sm font-semibold text-white shadow-[0_12px_24px_-8px_rgba(15,43,76,0.55)] transition-all hover:bg-[#1d4f8a]"
+                >
+                  <ShieldCheck className="h-4 w-4 text-[#76c6f0]" />
+                  <span>Masuk dengan SSO Yayasan</span>
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                </a>
+                <p className="mt-2 text-center text-xs text-slate-500">
+                  Guru, staf, PIC kegiatan, dan Humas cukup login 1 akun dari portal SSO Yayasan.
+                </p>
+                <div className="mt-5 flex items-center gap-3">
+                  <div className="h-px flex-1 bg-slate-200" />
+                  <span className="text-[11px] font-medium tracking-wider text-slate-400 uppercase">
+                    Atau Admin Modul / Kredensial MDM
+                  </span>
+                  <div className="h-px flex-1 bg-slate-200" />
+                </div>
+              </div>
+            )}
+
             <form onSubmit={handleLogin} className="space-y-5">
               <div>
                 <label
@@ -534,5 +592,19 @@ export default function LoginPage() {
         </div>
       </div>
     </main>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-screen items-center justify-center bg-[#f7fbff] text-sm text-slate-600">
+          Memuat halaman login...
+        </main>
+      }
+    >
+      <LoginPageContent />
+    </Suspense>
   );
 }

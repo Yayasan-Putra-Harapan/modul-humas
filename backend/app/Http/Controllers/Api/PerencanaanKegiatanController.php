@@ -9,6 +9,7 @@ use App\Models\PerencanaanKegiatan;
 use App\Models\PersetujuanPerencanaan;
 use App\Models\User;
 use App\Services\MasterDataService;
+use App\Services\SsoService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -177,18 +178,7 @@ class PerencanaanKegiatanController extends Controller
             'checklist.*.batas_waktu' => 'nullable|date',
         ]);
 
-        // Sinkronkan nama PIC & akun lokal dari MDM jika pic_mdm_karyawan_id dikirim
-        if (!empty($validated['pic_mdm_karyawan_id'])) {
-            $mdm = app(MasterDataService::class);
-            $karyawanMdm = $mdm->findKaryawan((int) $validated['pic_mdm_karyawan_id']);
-            if ($karyawanMdm) {
-                $validated['pic_name'] = $karyawanMdm['nama'] ?? ($validated['pic_name'] ?? null);
-            }
-            if (empty($validated['pic_user_id'])) {
-                $validated['pic_user_id'] = User::where('mdm_karyawan_id', $validated['pic_mdm_karyawan_id'])->value('id');
-            }
-        }
-        unset($validated['pic_mdm_karyawan_id']);
+        $this->resolvePicFromMdm($validated);
 
         $checklistItems = $validated['checklist'] ?? [];
         unset($validated['checklist']);
@@ -261,17 +251,7 @@ class PerencanaanKegiatanController extends Controller
             'penanggung_jawab_dokumentasi' => 'nullable|string|max:255',
         ]);
 
-        if (!empty($validated['pic_mdm_karyawan_id'])) {
-            $mdm = app(MasterDataService::class);
-            $karyawanMdm = $mdm->findKaryawan((int) $validated['pic_mdm_karyawan_id']);
-            if ($karyawanMdm) {
-                $validated['pic_name'] = $karyawanMdm['nama'] ?? ($validated['pic_name'] ?? null);
-            }
-            if (empty($validated['pic_user_id'])) {
-                $validated['pic_user_id'] = User::where('mdm_karyawan_id', $validated['pic_mdm_karyawan_id'])->value('id');
-            }
-        }
-        unset($validated['pic_mdm_karyawan_id']);
+        $this->resolvePicFromMdm($validated);
 
         $perencanaan->update($validated);
 
@@ -557,5 +537,31 @@ class PerencanaanKegiatanController extends Controller
             'message' => 'Dokumentasi kegiatan berhasil disimpan.',
             'data'    => $perencanaan->fresh(),
         ]);
+    }
+
+    /**
+     * Sinkronkan nama & pic_user_id dari MDM; otomatis buatkan akun staf_internal bila belum terdaftar
+     * sehingga guru/staf yang ditunjuk sebagai PIC langsung dapat membuka Portal Guru & PIC.
+     */
+    private function resolvePicFromMdm(array &$validated): void
+    {
+        if (!empty($validated['pic_mdm_karyawan_id'])) {
+            $mdmId = (int) $validated['pic_mdm_karyawan_id'];
+            $karyawanMdm = app(MasterDataService::class)->findKaryawan($mdmId);
+
+            if ($karyawanMdm) {
+                $validated['pic_name'] = $karyawanMdm['nama'] ?? ($validated['pic_name'] ?? null);
+            }
+
+            if (empty($validated['pic_user_id'])) {
+                $picUser = User::where('mdm_karyawan_id', $mdmId)->first();
+                if (!$picUser && $karyawanMdm && ($karyawanMdm['is_aktif'] ?? true)) {
+                    $picUser = app(SsoService::class)->provisionInternalStaffFromMdm($karyawanMdm, $mdmId);
+                }
+                $validated['pic_user_id'] = $picUser?->id;
+            }
+        }
+
+        unset($validated['pic_mdm_karyawan_id']);
     }
 }

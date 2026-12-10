@@ -136,7 +136,7 @@ export default function Home() {
 
         if (userResult.status === 401 || dashRes.status === 401) {
           clearCurrentUserCache();
-          router.replace("/login");
+          router.replace("/login?auto_sso=1");
           return;
         }
 

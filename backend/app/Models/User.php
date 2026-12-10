@@ -18,6 +18,7 @@ class User extends Authenticatable
         'email',
         'password',
         'mdm_karyawan_id',
+        'sso_sub',
         'unit_id',
         'role',
         'wajib_ganti_password',

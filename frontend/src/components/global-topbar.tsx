@@ -47,7 +47,10 @@ export default function GlobalTopBar() {
   >([]);
   const [unreadCount, setUnreadCount] = useState(0);
 
-  const isAuthPage = pathname === "/login" || pathname.startsWith("/publik");
+  const isAuthPage =
+    pathname === "/login" ||
+    pathname.startsWith("/auth") ||
+    pathname.startsWith("/publik");
 
   const loadNotif = async () => {
     try {
@@ -106,7 +109,7 @@ export default function GlobalTopBar() {
         ? decodeURIComponent(xsrfCookie.substring("XSRF-TOKEN=".length))
         : "";
 
-      await fetch(`${API}/logout`, {
+      const logoutRes = await fetch(`${API}/logout`, {
         method: "POST",
         credentials: "include",
         headers: {
@@ -115,10 +118,18 @@ export default function GlobalTopBar() {
         },
       });
 
+      const logoutData = await logoutRes.json().catch(() => null);
+
       clearCurrentUserCache();
       setUser(null);
       setNotifs([]);
       setUnreadCount(0);
+
+      if (logoutData?.sso_logout_url) {
+        window.location.href = logoutData.sso_logout_url;
+        return;
+      }
+
       router.replace("/login");
       router.refresh();
     } catch {

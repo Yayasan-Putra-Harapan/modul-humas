@@ -18,6 +18,7 @@ return [
    
 'paths' => [
     'api/*',
+    'auth/*',
     'login',
     'logout',
     'sanctum/csrf-cookie',

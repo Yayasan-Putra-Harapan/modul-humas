@@ -40,6 +40,16 @@ return [
         'token' => env('MDM_API_TOKEN', ''),
     ],
 
+    'sso' => [
+        'enabled'      => env('SSO_ENABLED'),
+        'base_url'     => env('SSO_BASE_URL', 'https://sso.putraharapan.my.id'),
+        'internal_url' => env('SSO_INTERNAL_URL') ?: env('SSO_BASE_URL', 'https://sso.putraharapan.my.id'),
+        'client_id'    => env('SSO_CLIENT_ID', ''),
+        'client_secret'=> env('SSO_CLIENT_SECRET', ''),
+        'redirect_uri' => env('SSO_REDIRECT_URI') ?: (rtrim((string) env('APP_URL', 'http://localhost:8000'), '/') . '/auth/callback'),
+        'frontend_url' => env('SSO_FRONTEND_URL') ?: env('FRONTEND_URL', 'http://localhost:3000'),
+    ],
+
     'wali_murid' => [
         'base_url'       => env('WALI_MURID_API_BASE_URL'),
         'token'          => env('PORTAL_API_KEY') ?: env('WALI_MURID_API_TOKEN', 'humas-wali-murid-integration-secret'),

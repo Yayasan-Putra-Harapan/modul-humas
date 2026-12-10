@@ -22,8 +22,17 @@ use App\Http\Controllers\Api\PublikasiController;
 use App\Http\Controllers\Api\StakeholderController;
 use App\Http\Controllers\Api\SurveiController;
 use App\Http\Controllers\Api\WaliMuridIntegrasiController;
+use App\Services\SsoService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+
+// Status konfigurasi SSO OIDC Yayasan untuk frontend login
+Route::get('/auth/sso/status', function (SsoService $sso) {
+    return response()->json([
+        'enabled'      => $sso->isEnabled(),
+        'redirect_url' => url('/auth/redirect'),
+    ]);
+});
 
 // ==========================================
 // Public API — Landing Page & Masyarakat Umum (Tanpa Login, Rate Limited)

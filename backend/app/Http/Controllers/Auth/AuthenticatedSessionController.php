@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\User;
 use App\Services\MdmAuthService;
+use App\Services\SsoService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,7 +26,8 @@ class AuthenticatedSessionController extends Controller
 
     public function store(
         LoginRequest $request,
-        MdmAuthService $mdmAuth
+        MdmAuthService $mdmAuth,
+        SsoService $sso
     ): JsonResponse|RedirectResponse {
         $request->ensureIsNotRateLimited();
 
@@ -92,11 +94,15 @@ class AuthenticatedSessionController extends Controller
                 throw new \RuntimeException('Akun MDM tidak aktif.');
             }
 
-            // Cocokkan ID karyawan MDM dengan akun lokal Modul Humas.
+            // Cocokkan ID karyawan MDM dengan akun lokal Modul Humas; guru/staf aktif otomatis mendapat akses Portal Guru & PIC.
             $user = User::where('mdm_karyawan_id', $karyawanId)->first();
 
-            if (!$user || !$user->akses_aktif || $user->getRoleNames()->isEmpty()) {
-                throw new \RuntimeException('Akun MDM Anda valid, tetapi belum memiliki akses aktif di Modul Humas. Hubungi Admin Modul.');
+            if (!$user) {
+                $user = $sso->provisionInternalStaffFromMdm($profile, (int) $karyawanId);
+            }
+
+            if (!$user->akses_aktif || $user->getRoleNames()->isEmpty()) {
+                throw new \RuntimeException('Akses Anda ke Modul Humas dinonaktifkan oleh Admin Modul.');
             }
 
             // Login berhasil: simpan token MDM di session Laravel.
@@ -152,8 +158,11 @@ class AuthenticatedSessionController extends Controller
 
     public function destroy(
         Request $request,
-        MdmAuthService $mdmAuth
+        MdmAuthService $mdmAuth,
+        SsoService $sso
     ): JsonResponse|RedirectResponse {
+        $wasSsoLogin = (bool) $request->session()->get('sso_logged_in', false);
+
         // Logout dari MDM jika pengguna menggunakan akun MDM.
         $mdmToken = $request->session()->get('mdm_access_token');
 
@@ -172,7 +181,8 @@ class AuthenticatedSessionController extends Controller
 
         if ($request->expectsJson()) {
             return response()->json([
-                'message' => 'Logout berhasil.',
+                'message'        => 'Logout berhasil.',
+                'sso_logout_url' => $wasSsoLogin ? $sso->buildLogoutUrl() : null,
             ]);
         }
 

@@ -183,7 +183,7 @@ export default function AppSidebar() {
 
         if (status === 401) {
           clearCurrentUserCache();
-          router.replace("/login");
+          router.replace("/login?auto_sso=1");
           return;
         }
 

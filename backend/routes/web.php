@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\SsoController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\StakeholderController;
@@ -7,6 +8,9 @@ use App\Http\Controllers\InteraksiController;
 use App\Http\Controllers\MasukanController;
 use App\Http\Controllers\TindakLanjutController;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/auth/redirect', [SsoController::class, 'redirect'])->name('sso.redirect');
+Route::get('/auth/callback', [SsoController::class, 'callback'])->name('sso.callback');
 
 Route::get('/', function () {
     return view('welcome');
