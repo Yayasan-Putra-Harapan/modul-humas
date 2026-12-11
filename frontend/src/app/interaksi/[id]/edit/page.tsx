@@ -4,14 +4,7 @@ import AppSidebar from "@/components/app-sidebar";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-
-function getXsrfToken(): string {
-  if (typeof document === "undefined") return "";
-  const match = document.cookie.split("; ").find((r) => r.startsWith("XSRF-TOKEN="));
-  return match ? decodeURIComponent(match.substring("XSRF-TOKEN=".length)) : "";
-}
+import { API, getXsrfToken } from "@/lib/api";
 
 export default function EditInteraksiPage() {
   const params = useParams();

@@ -5,8 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Eye, Inbox, Clock, CheckCircle2, Search } from "lucide-react";
 import { useMdmUnits } from "@/lib/use-mdm-units";
-
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+import { API } from "@/lib/api";
 
 type MasukanItem = {
   id: number;

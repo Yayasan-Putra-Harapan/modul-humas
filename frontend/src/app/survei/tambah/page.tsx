@@ -6,14 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { fetchCurrentUser } from "@/lib/current-user";
-
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-
-function getXsrfToken(): string {
-  if (typeof document === "undefined") return "";
-  const match = document.cookie.split("; ").find((r) => r.startsWith("XSRF-TOKEN="));
-  return match ? decodeURIComponent(match.substring("XSRF-TOKEN=".length)) : "";
-}
+import { API, getXsrfToken } from "@/lib/api";
 
 type UnitOption = { id: number; nama_unit: string };
 type PertanyaanForm = { id: string; teks: string; tipe: "rating" | "teks" };

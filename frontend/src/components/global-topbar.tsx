@@ -11,8 +11,7 @@ import {
   fetchCurrentUser,
   getCachedCurrentUser,
 } from "@/lib/current-user";
-
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+import { API } from "@/lib/api";
 
 const roleLabels: Record<string, string> = {
   admin_modul: "Admin Modul Humas",

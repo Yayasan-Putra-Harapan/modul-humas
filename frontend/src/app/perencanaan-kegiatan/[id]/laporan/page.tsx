@@ -9,8 +9,7 @@ import AppSidebar from "@/components/app-sidebar";
 import { useMdmUnits } from "@/lib/use-mdm-units";
 import { formatTanggal } from "@/lib/format-date";
 import { getBidangHumasLabel } from "@/lib/bidang-humas";
-
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+import { API } from "@/lib/api";
 
 type ChecklistItem = {
   id: number;

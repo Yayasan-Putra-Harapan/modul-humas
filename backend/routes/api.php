@@ -49,8 +49,8 @@ Route::prefix('public')->middleware('throttle:60,1')->group(function () {
 });
 
 // ==========================================
-// Integrasi Eksternal — Modul Wali Murid (Bab 4.4 & Live Chat)
-// Otorisasi via X-Integration-Token atau Sanctum Bearer Token
+// @deprecated Integrasi Legacy — Modul Wali Murid (pertahankan sementara untuk kompatibilitas mundur;
+// integrasi utama Portal Wali Murid memakai /api/v1/*)
 // ==========================================
 Route::prefix('integrasi/wali-murid')->group(function () {
     Route::post('/tiket', [WaliMuridIntegrasiController::class, 'terimaTiket']);
@@ -70,7 +70,7 @@ Route::prefix('v1')->middleware('throttle:120,1')->group(function () {
 });
 
 // Data pengguna yang sedang login
-Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
+Route::middleware(['auth:sanctum', 'active.user'])->get('/user', function (Request $request) {
     $user = $request->user();
 
     return response()->json([
@@ -86,8 +86,8 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     ]);
 });
 
-// Endpoint yang memerlukan autentikasi
-Route::middleware(['auth:sanctum'])->group(function () {
+// Endpoint yang memerlukan autentikasi & status akun aktif
+Route::middleware(['auth:sanctum', 'active.user'])->group(function () {
 
     // Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])

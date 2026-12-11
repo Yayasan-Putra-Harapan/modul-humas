@@ -6,8 +6,7 @@ import { useEffect, useState } from "react";
 import { Plus, Search, Eye, Megaphone, Clock, CheckCircle2 } from "lucide-react";
 import { useMdmUnits } from "@/lib/use-mdm-units";
 import { fetchCurrentUser } from "@/lib/current-user";
-
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+import { API } from "@/lib/api";
 
 type PublikasiItem = {
   id: number;

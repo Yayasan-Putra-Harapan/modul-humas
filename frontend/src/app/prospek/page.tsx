@@ -7,14 +7,7 @@ import { Plus, Search, UserPlus, Trash2, MessageCircle, MessagesSquare, Calendar
 import { useMdmUnits } from "@/lib/use-mdm-units";
 import { formatTanggalWaktu } from "@/lib/format-date";
 import { fetchCurrentUser } from "@/lib/current-user";
-
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-
-function getXsrfToken(): string {
-  if (typeof document === "undefined") return "";
-  const match = document.cookie.split("; ").find((r) => r.startsWith("XSRF-TOKEN="));
-  return match ? decodeURIComponent(match.substring("XSRF-TOKEN=".length)) : "";
-}
+import { API, getXsrfToken } from "@/lib/api";
 
 type Prospek = {
   id: number;

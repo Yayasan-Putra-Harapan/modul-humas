@@ -4,14 +4,7 @@ import AppSidebar from "@/components/app-sidebar";
 import { useEffect, useState, useCallback } from "react";
 import { Plus, Search, Handshake, Trash2, Database, Building2 } from "lucide-react";
 import { fetchCurrentUser } from "@/lib/current-user";
-
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-
-function getXsrfToken(): string {
-  if (typeof document === "undefined") return "";
-  const match = document.cookie.split("; ").find((r) => r.startsWith("XSRF-TOKEN="));
-  return match ? decodeURIComponent(match.substring("XSRF-TOKEN=".length)) : "";
-}
+import { API, getXsrfToken } from "@/lib/api";
 
 type Mitra = {
   id: number;

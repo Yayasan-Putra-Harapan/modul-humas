@@ -7,14 +7,7 @@ import Link from "next/link";
 import { History, Sparkles, ListChecks, Plus, Trash2 } from "lucide-react";
 import { fetchCurrentUser } from "@/lib/current-user";
 import { BIDANG_HUMAS_OPTIONS } from "@/lib/bidang-humas";
-
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-
-function getXsrfToken(): string {
-  if (typeof document === "undefined") return "";
-  const match = document.cookie.split("; ").find((r) => r.startsWith("XSRF-TOKEN="));
-  return match ? decodeURIComponent(match.substring("XSRF-TOKEN=".length)) : "";
-}
+import { API, getXsrfToken } from "@/lib/api";
 
 type ReferensiKegiatan = {
   id: number;

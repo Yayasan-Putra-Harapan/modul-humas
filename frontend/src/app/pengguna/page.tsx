@@ -3,8 +3,7 @@
 import AppSidebar from "@/components/app-sidebar";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+import { API, getXsrfToken } from "@/lib/api";
 
 type Karyawan = {
   id: number;
@@ -30,16 +29,6 @@ type RoleAkun =
   | Role
   | "kepala_sekolah"
   | "ketua_yayasan";
-
-function getXsrfToken(): string {
-  if (typeof document === "undefined") return "";
-  return decodeURIComponent(
-    document.cookie
-      .split("; ")
-      .find((row) => row.startsWith("XSRF-TOKEN="))
-      ?.split("=")[1] || ""
-  );
-}
 
 function tentukanRoleOtomatis(
   jabatan: string | null
@@ -93,7 +82,7 @@ export default function PenggunaPage() {
       );
 
       if (response.status === 401) {
-        router.replace("/login");
+        router.replace("/login?auto_sso=1");
         return;
       }
 
@@ -227,7 +216,7 @@ export default function PenggunaPage() {
       const result = await response.json();
 
       if (response.status === 401) {
-        router.replace("/login");
+        router.replace("/login?auto_sso=1");
         return;
       }
 

@@ -7,8 +7,7 @@ import { Plus, Search, BarChart3, CheckCircle2, Clock } from "lucide-react";
 import { useMdmUnits } from "@/lib/use-mdm-units";
 import { formatTanggal } from "@/lib/format-date";
 import { fetchCurrentUser } from "@/lib/current-user";
-
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+import { API } from "@/lib/api";
 
 type SurveiItem = {
   id: number;

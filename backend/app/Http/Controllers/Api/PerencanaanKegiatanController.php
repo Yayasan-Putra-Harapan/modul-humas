@@ -523,8 +523,14 @@ class PerencanaanKegiatanController extends Controller
             return response()->json(['message' => 'Anda tidak berwenang memperbarui dokumentasi kegiatan ini.'], 403);
         }
 
-        if (!$isPic && $user->isUnitScope() && $perencanaan->unit_pengaju_id !== $user->unit_id) {
-            return response()->json(['message' => 'Akses ditolak untuk kegiatan unit lain.'], 403);
+        if (!$isPic && $user->isUnitScope()) {
+            $terlibatIds = array_map('intval', is_array($perencanaan->unit_terlibat_ids) ? $perencanaan->unit_terlibat_ids : []);
+            $allowedUnit = (int) $perencanaan->unit_pengaju_id === (int) $user->unit_id
+                || in_array((int) $user->unit_id, $terlibatIds, true);
+
+            if (!$allowedUnit) {
+                return response()->json(['message' => 'Akses ditolak untuk kegiatan unit lain.'], 403);
+            }
         }
 
         $validated = $request->validate([

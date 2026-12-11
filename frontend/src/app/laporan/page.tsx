@@ -6,8 +6,7 @@ import { useEffect, useState } from "react";
 import { Download, ArrowRight } from "lucide-react";
 import { useMdmUnits } from "@/lib/use-mdm-units";
 import { fetchCurrentUser } from "@/lib/current-user";
-
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+import { API } from "@/lib/api";
 
 type User = {
   name: string;

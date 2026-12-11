@@ -8,6 +8,7 @@ use App\Services\MasterDataService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -239,23 +240,46 @@ class PenggunaController extends Controller
                 Rule::in([
                     'humas_yayasan',
                     'humas_unit',
+                    'kepala_sekolah',
+                    'ketua_yayasan',
                     'staf_internal',
                 ]),
             ],
         ]);
 
-        // Ambil unit_id terbaru dari MDM jika sebelumnya role yayasan (unit_id null)
-        $unitId = $user->unit_id;
-        if (in_array($validated['role'], ['humas_unit', 'staf_internal'], true) && !$unitId && $user->mdm_karyawan_id) {
+        // Role struktural (Kepala Sekolah / Ketua Yayasan) harus sesuai jabatan pada MDM
+        $karyawan = null;
+        if (in_array($validated['role'], ['kepala_sekolah', 'ketua_yayasan'], true)) {
+            if (!$user->mdm_karyawan_id) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Role struktural hanya dapat diberikan kepada akun yang tertaut ke MDM.',
+                ], 422);
+            }
+
             $karyawan = $this->masterData->findKaryawan((int) $user->mdm_karyawan_id);
-            $unitId = $karyawan['unit_id'] ?? null;
+            if (!$karyawan || ($karyawan['role'] ?? null) !== $validated['role']) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Role struktural hanya dapat ditentukan sesuai jabatan pada data MDM.',
+                ], 422);
+            }
+        }
+
+        // Ambil unit_id terbaru dari MDM untuk role cakupan unit bila sebelumnya null
+        $unitId = $user->unit_id;
+        if (in_array($validated['role'], ['humas_unit', 'kepala_sekolah', 'staf_internal'], true)) {
+            if (!$unitId && $user->mdm_karyawan_id) {
+                $karyawan ??= $this->masterData->findKaryawan((int) $user->mdm_karyawan_id);
+                $unitId = $karyawan['unit_id'] ?? null;
+            }
             if (!$unitId) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Unit karyawan belum tersedia di MDM untuk role tingkat unit.',
                 ], 422);
             }
-        } elseif ($validated['role'] === 'humas_yayasan') {
+        } else {
             $unitId = null;
         }
 
@@ -289,6 +313,13 @@ class PenggunaController extends Controller
         $user->update([
             'akses_aktif' => !$user->akses_aktif,
         ]);
+
+        if (!$user->akses_aktif) {
+            $user->tokens()->delete();
+            if (Schema::hasTable('sessions')) {
+                DB::table('sessions')->where('user_id', $user->id)->delete();
+            }
+        }
 
         return response()->json([
             'success' => true,

@@ -8,8 +8,7 @@ import { useMdmUnits } from "@/lib/use-mdm-units";
 import { formatTanggal } from "@/lib/format-date";
 import { fetchCurrentUser } from "@/lib/current-user";
 import { BIDANG_HUMAS_OPTIONS, getBidangHumasLabel } from "@/lib/bidang-humas";
-
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+import { API } from "@/lib/api";
 
 type PerencanaanItem = {
   id: number;

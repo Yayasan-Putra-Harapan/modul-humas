@@ -7,8 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useMdmUnits } from "@/lib/use-mdm-units";
 import { formatTanggalWaktu } from "@/lib/format-date";
 import { RefreshCw, Star } from "lucide-react";
-
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+import { API } from "@/lib/api";
 
 type ResponItem = {
   id: number;

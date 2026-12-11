@@ -8,14 +8,7 @@ import { useMdmUnits } from "@/lib/use-mdm-units";
 import { formatTanggal } from "@/lib/format-date";
 import { CheckCircle2, XCircle, Send, ClipboardCheck, History, ListChecks, Plus, Trash2, Printer, Camera, ExternalLink } from "lucide-react";
 import { getBidangHumasLabel } from "@/lib/bidang-humas";
-
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-
-function getXsrfToken(): string {
-  if (typeof document === "undefined") return "";
-  const match = document.cookie.split("; ").find((r) => r.startsWith("XSRF-TOKEN="));
-  return match ? decodeURIComponent(match.substring("XSRF-TOKEN=".length)) : "";
-}
+import { API, getXsrfToken } from "@/lib/api";
 
 type ChecklistItem = {
   id: number;

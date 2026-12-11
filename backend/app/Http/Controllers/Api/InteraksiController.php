@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Interaksi;
 use App\Models\Masukan;
 use App\Models\Notifikasi;
+use App\Services\MasterDataService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -48,10 +49,16 @@ class InteraksiController extends Controller
     {
         $user = $request->user();
 
-        if ($user->isUnitScope() && $interaksi->unit_id !== $user->unit_id) {
-            return response()->json([
-                'message' => 'Anda tidak memiliki hak akses untuk melihat data interaksi unit lain.',
-            ], 403);
+        if ($user->isUnitScope()) {
+            $allowedUnitIds = $user->hasRole('kepala_sekolah') && $user->unit_id
+                ? app(MasterDataService::class)->getSupervisedUnitIdsFor($user->unit_id)
+                : [$user->unit_id];
+
+            if (!in_array((int) $interaksi->unit_id, array_map('intval', $allowedUnitIds), true)) {
+                return response()->json([
+                    'message' => 'Anda tidak memiliki hak akses untuk melihat data interaksi unit lain.',
+                ], 403);
+            }
         }
 
         $interaksi->load(['masukan.tindakLanjut.petugas:id,name', 'masukan.pemberiArahan:id,name']);

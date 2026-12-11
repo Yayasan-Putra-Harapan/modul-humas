@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\ChatMessage;
 use App\Models\ChatSession;
+use App\Models\Interaksi;
 use App\Models\Masukan;
 use App\Models\Notifikasi;
 use App\Models\TindakLanjut;
@@ -94,6 +95,8 @@ class MasukanController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
+        $user = $request->user();
+
         $validated = $request->validate([
             'interaksi_id' => 'required|exists:interaksi,id',
             'jenis_masukan' => 'required|string|max:50',
@@ -102,6 +105,15 @@ class MasukanController extends Controller
             'sumber_masukan' => 'required|string|max:100',
             'prioritas' => 'nullable|string|in:rendah,normal,tinggi,mendesak',
         ]);
+
+        if ($user->isUnitScope()) {
+            $interaksi = Interaksi::findOrFail($validated['interaksi_id']);
+            if ((int) $interaksi->unit_id !== (int) $user->unit_id) {
+                return response()->json([
+                    'message' => 'Anda tidak memiliki hak akses untuk membuat masukan pada interaksi unit lain.',
+                ], 403);
+            }
+        }
 
         $validated['prioritas'] = $validated['prioritas'] ?? 'normal';
         $validated['status_masukan'] = 'baru';

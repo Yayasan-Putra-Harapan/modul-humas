@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\MasterDataService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -44,6 +45,12 @@ class Interaksi extends Model
 
         if ($user->hasAnyRole(['humas_yayasan', 'ketua_yayasan', 'admin_modul'])) {
             return $query;
+        }
+
+        if ($user->hasRole('kepala_sekolah') && $user->unit_id) {
+            $supervisedIds = app(MasterDataService::class)->getSupervisedUnitIdsFor($user->unit_id);
+
+            return $query->whereIn('unit_id', $supervisedIds);
         }
 
         return $query->where('unit_id', $user->unit_id);
