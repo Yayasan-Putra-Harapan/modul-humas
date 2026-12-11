@@ -433,9 +433,6 @@ function LoginPageContent() {
                   <span>Masuk dengan SSO Yayasan</span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </a>
-                <p className="mt-2 text-center text-xs text-slate-500">
-                  Guru, staf, PIC kegiatan, dan Humas cukup login 1 akun dari portal SSO Yayasan.
-                </p>
                 <div className="mt-5 flex items-center gap-3">
                   <div className="h-px flex-1 bg-slate-200" />
                   <span className="text-[11px] font-medium tracking-wider text-slate-400 uppercase">
