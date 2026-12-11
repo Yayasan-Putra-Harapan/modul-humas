@@ -50,6 +50,8 @@
   --color-navy-tua: #071636;
   --color-biru: #1d5fd6;
   --color-biru-muda: #eaf1ff;
+  --color-emas: #c9a24b;
+  --color-emas-muda: #fbf5e4;
 }
 
 :root {
@@ -130,5 +132,118 @@
   }
   html {
     @apply font-sans;
+  }
+}
+/* ============================================================
+   Gaya Yayasan: navy + aksen emas halus, mikro-animasi tipis
+   ============================================================ */
+@layer base {
+  body {
+    background-image:
+      radial-gradient(900px 420px at 100% -8%, rgba(29, 95, 214, 0.06), transparent 60%),
+      radial-gradient(700px 360px at -5% 105%, rgba(201, 162, 75, 0.05), transparent 60%);
+    background-attachment: fixed;
+  }
+}
+
+@layer components {
+  /* Banner sapaan di bagian atas dashboard */
+  .hero-yayasan {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1rem;
+    color: #ffffff;
+    background:
+      radial-gradient(120% 150% at 100% 0%, rgba(29, 95, 214, 0.55) 0%, transparent 55%),
+      linear-gradient(135deg, #0b1f4b 0%, #0f2960 60%, #132d66 100%);
+    box-shadow: 0 14px 30px -16px rgba(11, 31, 75, 0.6);
+  }
+  .hero-yayasan::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.11) 1px, transparent 1px);
+    background-size: 22px 22px;
+    -webkit-mask-image: linear-gradient(to left, #000, transparent 70%);
+    mask-image: linear-gradient(to left, #000, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-yayasan::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #c9a24b, rgba(201, 162, 75, 0) 70%);
+  }
+
+  /* Kartu ringkasan angka */
+  .kartu-statistik {
+    position: relative;
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 0.9rem;
+    padding: 1.25rem;
+    box-shadow: 0 1px 2px rgba(11, 31, 75, 0.05);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+  .kartu-statistik::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 14px;
+    bottom: 14px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: linear-gradient(#c9a24b, #e7d29a);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  .kartu-statistik:hover {
+    transform: translateY(-2px);
+    border-color: #cfd9ea;
+    box-shadow: 0 12px 26px -16px rgba(11, 31, 75, 0.4);
+  }
+  .kartu-statistik:hover::before {
+    opacity: 1;
+  }
+
+  /* Panel informasi dengan garis emas di sisi kiri */
+  .panel-aksen {
+    border-left: 3px solid #c9a24b;
+  }
+}
+
+@layer utilities {
+  .masuk-naik {
+    opacity: 0;
+    animation: masuk-naik 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+}
+
+@keyframes masuk-naik {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .masuk-naik {
+    animation: none;
+    opacity: 1;
+  }
+  .kartu-statistik {
+    transition: none;
+  }
+  .kartu-statistik:hover {
+    transform: none;
   }
 }

@@ -116,6 +116,19 @@ export default function Home() {
   const [user, setUser] = useState<User | null>(() => getCachedCurrentUser());
   const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sapaan, setSapaan] = useState("Selamat datang");
+  const [tanggalHariIni, setTanggalHariIni] = useState("");
+
+  useEffect(() => {
+    const now = new Date();
+    const jam = now.getHours();
+    setSapaan(
+      jam < 11 ? "Selamat pagi" : jam < 15 ? "Selamat siang" : jam < 18 ? "Selamat sore" : "Selamat malam"
+    );
+    setTanggalHariIni(
+      now.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+    );
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -307,26 +320,44 @@ export default function Home() {
 
       <main className="min-w-0 flex-1">
         <div className="space-y-8 px-6 py-8 lg:px-8">
-          <div>
-            <p className="text-sm text-[#5b6576]">Halaman utama</p>
-            <h2 className="text-xl font-bold text-[#0b1f4b]">
-              {isAdminModul
-                ? "Dashboard Administrasi Sistem"
-                : isStafInternal
-                  ? "Dashboard Guru & PIC Kegiatan"
-                  : "Dashboard"}
-            </h2>
-          </div>
+          <section className="hero-yayasan masuk-naik px-6 py-7 sm:px-8">
+            <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#e7d29a]">
+                  {tanggalHariIni || "Halaman utama"}
+                </p>
+                <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
+                  {sapaan}, {user?.name || "Pengguna"}
+                </h2>
+                <p className="mt-1.5 max-w-xl text-sm text-blue-100/80">
+                  {isAdminModul
+                    ? "Dashboard Administrasi Sistem"
+                    : isStafInternal
+                      ? "Dashboard Guru & PIC Kegiatan"
+                      : "Dashboard Humas"}{" "}
+                  ·{" "}
+                  {isAdminModul
+                    ? "Seluruh sistem"
+                    : user?.is_yayasan_scope
+                      ? "Seluruh yayasan"
+                      : getUnitName(user?.unit_id, "Unit Anda")}
+                </p>
+              </div>
+              <span className="inline-flex w-fit items-center rounded-full border border-[#c9a24b]/50 bg-[#c9a24b]/15 px-3 py-1 text-xs font-semibold text-[#f1dfa8]">
+                {roleLabels[roleKey] ?? "Pengguna"}
+              </span>
+            </div>
+          </section>
           {isAdminModul ? (
             <>
               {/* Banner Khusus Admin Modul */}
-              <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+              <section className="panel-aksen masuk-naik rounded-xl border border-slate-200 bg-white p-6 shadow-sm" style={{ "--i": 1 } as React.CSSProperties}>
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <div className="flex items-center gap-2">
                       <ShieldCheck className="h-5 w-5 text-blue-600" />
                       <h3 className="text-lg font-semibold text-slate-900">
-                        Selamat Datang, {user?.name || "Admin Modul"}!
+                        Pengelolaan Akses Pengguna
                       </h3>
                     </div>
                     <p className="mt-1 text-sm text-slate-500">
@@ -356,8 +387,8 @@ export default function Home() {
 
               {/* Kartu Ringkasan Admin Modul */}
               <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                {adminCards.map((item) => (
-                  <div key={item.title} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                {adminCards.map((item, idx) => (
+                  <div key={item.title} style={{ "--i": idx + 2 } as React.CSSProperties} className="kartu-statistik masuk-naik">
                     <div className="flex items-center justify-between">
                       <p className="text-sm font-medium text-slate-500">{item.title}</p>
                       <div className={`flex h-8 w-8 items-center justify-center rounded-lg ${item.iconBg}`}>
@@ -438,11 +469,11 @@ export default function Home() {
           ) : isStafInternal ? (
             <>
               {/* Banner Khusus Guru / PIC */}
-              <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+              <section className="panel-aksen masuk-naik rounded-xl border border-slate-200 bg-white p-6 shadow-sm" style={{ "--i": 1 } as React.CSSProperties}>
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <h3 className="text-lg font-semibold text-slate-900">
-                      Selamat Datang, {user?.name || "Guru / PIC"}!
+                      Portal Guru & PIC Kegiatan
                     </h3>
                     <p className="mt-1 text-sm text-slate-500">
                       Anda masuk sebagai <strong>Guru / Staf Internal (PIC Kegiatan)</strong> pada{" "}
@@ -460,8 +491,8 @@ export default function Home() {
               </section>
 
               <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                {picCards.map((item) => (
-                  <div key={item.title} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                {picCards.map((item, idx) => (
+                  <div key={item.title} style={{ "--i": idx + 2 } as React.CSSProperties} className="kartu-statistik masuk-naik">
                     <div className="flex items-center justify-between">
                       <p className="text-sm font-medium text-slate-500">{item.title}</p>
                       <div className={`flex h-8 w-8 items-center justify-center rounded-lg ${item.iconBg}`}>
@@ -531,11 +562,11 @@ export default function Home() {
           ) : (
             <>
               {/* Banner Role Operasional & Pimpinan */}
-              <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+              <section className="panel-aksen masuk-naik rounded-xl border border-slate-200 bg-white p-6 shadow-sm" style={{ "--i": 1 } as React.CSSProperties}>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <h3 className="text-lg font-semibold text-slate-900">
-                      Selamat Datang, {user?.name || "Pengguna"}!
+                      Ringkasan Peran Anda
                     </h3>
                     <p className="mt-1 text-sm text-slate-500">
                       {user?.is_yayasan_scope
@@ -566,8 +597,8 @@ export default function Home() {
               </section>
 
               <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-                {summaryCards.map((item) => (
-                  <div key={item.title} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                {summaryCards.map((item, idx) => (
+                  <div key={item.title} style={{ "--i": idx + 2 } as React.CSSProperties} className="kartu-statistik masuk-naik">
                     <div className="flex items-center justify-between">
                       <p className="text-sm font-medium text-slate-500">{item.title}</p>
                       <div className={`flex h-8 w-8 items-center justify-center rounded-lg ${item.iconBg}`}>
