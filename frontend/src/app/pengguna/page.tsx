@@ -82,7 +82,7 @@ export default function PenggunaPage() {
       );
 
       if (response.status === 401) {
-        router.replace("/login?auto_sso=1");
+        router.replace("/login");
         return;
       }
 
@@ -216,7 +216,7 @@ export default function PenggunaPage() {
       const result = await response.json();
 
       if (response.status === 401) {
-        router.replace("/login?auto_sso=1");
+        router.replace("/login");
         return;
       }
 
