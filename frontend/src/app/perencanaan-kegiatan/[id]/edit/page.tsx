@@ -35,6 +35,8 @@ export default function EditPerencanaanPage() {
   const [tahun, setTahun] = useState("2026");
   const [tanggalMulai, setTanggalMulai] = useState("");
   const [tanggalSelesai, setTanggalSelesai] = useState("");
+  const [waktuKegiatan, setWaktuKegiatan] = useState("");
+  const [tampilDiPublik, setTampilDiPublik] = useState(false);
   const [tujuan, setTujuan] = useState("");
   const [picName, setPicName] = useState("");
   const [picMdmId, setPicMdmId] = useState("");
@@ -62,6 +64,8 @@ export default function EditPerencanaanPage() {
           setTahun(String(item.tahun_perencanaan ?? 2026));
           setTanggalMulai(item.tanggal_mulai?.slice(0, 10) ?? "");
           setTanggalSelesai(item.tanggal_selesai?.slice(0, 10) ?? "");
+          setWaktuKegiatan(item.waktu_kegiatan ?? "");
+          setTampilDiPublik(Boolean(item.tampil_di_publik));
           setTujuan(item.tujuan ?? "");
           setPicName(item.pic_name ?? "");
           setPicUserId(item.pic_user_id ? String(item.pic_user_id) : "");
@@ -93,6 +97,8 @@ export default function EditPerencanaanPage() {
           tahun_perencanaan: Number(tahun),
           tanggal_mulai: tanggalMulai,
           tanggal_selesai: tanggalSelesai || tanggalMulai,
+          waktu_kegiatan: waktuKegiatan || null,
+          tampil_di_publik: tampilDiPublik,
           tujuan: tujuan || undefined,
           pic_name: picName || undefined,
           pic_user_id: picUserId ? Number(picUserId) : null,
@@ -146,6 +152,21 @@ export default function EditPerencanaanPage() {
               <div>
                 <label className="mb-1.5 block text-sm font-medium">Tanggal Selesai</label>
                 <input type="date" value={tanggalSelesai} onChange={(e) => setTanggalSelesai(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm" />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-sm font-medium">
+                  Jam / Waktu Kegiatan <span className="text-xs font-normal text-slate-400">(Opsional)</span>
+                </label>
+                <input value={waktuKegiatan} onChange={(e) => setWaktuKegiatan(e.target.value)} placeholder="Contoh: 08.00" className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm" />
+              </div>
+              <div className="flex items-center rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+                <label className="flex cursor-pointer items-start gap-2.5 text-sm">
+                  <input type="checkbox" checked={tampilDiPublik} onChange={(e) => setTampilDiPublik(e.target.checked)} className="mt-0.5" />
+                  <span>
+                    <span className="font-medium text-slate-800">Tampilkan di Agenda Landing Page</span>
+                    <span className="block text-xs text-slate-500">Hanya tayang setelah disetujui pimpinan.</span>
+                  </span>
+                </label>
               </div>
               <div>
                 <label className="mb-1.5 block text-sm font-medium">Pilih PIC (Seluruh Guru & Karyawan MDM)</label>

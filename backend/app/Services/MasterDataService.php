@@ -267,7 +267,7 @@ class MasterDataService
      *
      * @return \Illuminate\Support\Collection<int, array<string, mixed>>
      */
-    private function getRoutingUnits(): \Illuminate\Support\Collection
+    public function getRoutingUnits(): \Illuminate\Support\Collection
     {
         return app()->environment('testing')
             ? collect(Cache::get('mdm:units:' . md5('[]'), []))

@@ -23,6 +23,7 @@ class PerencanaanKegiatan extends Model
         'unit_terlibat_ids',
         'tanggal_mulai',
         'tanggal_selesai',
+        'waktu_kegiatan',
         'pic_name',
         'pic_user_id',
         'anggaran',
@@ -33,6 +34,7 @@ class PerencanaanKegiatan extends Model
         'catatan_dokumentasi',
         'penanggung_jawab_dokumentasi',
         'status',
+        'tampil_di_publik',
         'pengaju_user_id',
         'catatan_evaluasi',
         'keputusan_evaluasi',
@@ -46,6 +48,7 @@ class PerencanaanKegiatan extends Model
         'anggaran' => 'decimal:2',
         'tahun_perencanaan' => 'integer',
         'jumlah_peserta' => 'integer',
+        'tampil_di_publik' => 'boolean',
     ];
 
     protected $appends = [

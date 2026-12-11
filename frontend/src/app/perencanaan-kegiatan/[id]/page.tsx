@@ -51,6 +51,8 @@ type PerencanaanDetail = {
   unit_terlibat_ids: number[] | null;
   tanggal_mulai: string;
   tanggal_selesai: string | null;
+  waktu_kegiatan?: string | null;
+  tampil_di_publik?: boolean;
   pic_name: string | null;
   pic_user_id?: number | null;
   anggaran: string | null;
@@ -388,6 +390,11 @@ export default function DetailPerencanaanPage() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              {item.tampil_di_publik && (
+                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+                  Agenda Publik{item.waktu_kegiatan ? ` · ${item.waktu_kegiatan}` : ""}
+                </span>
+              )}
               <span className="rounded-full bg-slate-200 px-3 py-1 text-xs font-semibold uppercase text-slate-700">
                 {item.status.replace("_", " ")}
               </span>

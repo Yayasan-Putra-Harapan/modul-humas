@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\MasterDataService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class PublikasiController extends Controller
@@ -150,7 +151,10 @@ class PublikasiController extends Controller
             'auto_publish'       => 'nullable|boolean',
             'kanal_tayang'       => 'nullable|array',
             'tautan_dokumentasi' => 'nullable|string|max:500',
+            'gambar'             => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
+
+        unset($validated['gambar']);
 
         $cakupan = $this->resolveCakupanPayload($user, $validated);
         $payload = array_merge($validated, $cakupan, [
@@ -159,6 +163,10 @@ class PublikasiController extends Controller
             'auto_publish'     => (bool) ($validated['auto_publish'] ?? false),
             'slug'             => Str::slug($validated['judul_publikasi']) . '-' . Str::lower(Str::random(5)),
         ]);
+
+        if ($request->hasFile('gambar')) {
+            $payload['gambar_path'] = $request->file('gambar')->store('publikasi', 'public');
+        }
 
         $publikasi = Publikasi::create($payload);
 
@@ -197,7 +205,20 @@ class PublikasiController extends Controller
             'auto_publish'       => 'sometimes|boolean',
             'kanal_tayang'       => 'nullable|array',
             'tautan_dokumentasi' => 'nullable|string|max:500',
+            'gambar'             => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'hapus_gambar'       => 'nullable|boolean',
         ]);
+
+        $hapusGambar = (bool) ($validated['hapus_gambar'] ?? false);
+        unset($validated['gambar'], $validated['hapus_gambar']);
+
+        if ($request->hasFile('gambar')) {
+            $this->deleteStoredImage($publikasi->gambar_path);
+            $validated['gambar_path'] = $request->file('gambar')->store('publikasi', 'public');
+        } elseif ($hapusGambar) {
+            $this->deleteStoredImage($publikasi->gambar_path);
+            $validated['gambar_path'] = null;
+        }
 
         if (
             array_key_exists('cakupan_unit_id', $validated) ||
@@ -475,6 +496,7 @@ class PublikasiController extends Controller
             ], 422);
         }
 
+        $this->deleteStoredImage($publikasi->gambar_path);
         $publikasi->delete();
 
         return response()->json([
@@ -518,5 +540,14 @@ class PublikasiController extends Controller
             'message' => 'Publikasi berhasil diterbitkan secara resmi.',
             'data' => $publikasi,
         ]);
+    }
+
+    private function deleteStoredImage(?string $path): void
+    {
+        if (!$path || str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return;
+        }
+
+        Storage::disk('public')->delete($path);
     }
 }

@@ -23,6 +23,10 @@ export default function EditPublikasiPage() {
   const [cakupanBoarding, setCakupanBoarding] = useState("");
   const [isi, setIsi] = useState("");
   const [tautan, setTautan] = useState("");
+  const [gambarUrlLama, setGambarUrlLama] = useState<string | null>(null);
+  const [gambarFile, setGambarFile] = useState<File | null>(null);
+  const [gambarPreview, setGambarPreview] = useState<string | null>(null);
+  const [hapusGambar, setHapusGambar] = useState(false);
   const [autoPublish, setAutoPublish] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -42,6 +46,7 @@ export default function EditPublikasiPage() {
           setCakupanBoarding(d.cakupan_boarding ?? "");
           setIsi(d.isi_publikasi ?? "");
           setTautan(d.tautan_dokumentasi ?? "");
+          setGambarUrlLama(d.gambar_url ?? null);
           setAutoPublish(Boolean(d.auto_publish));
         }
       })
@@ -53,22 +58,28 @@ export default function EditPublikasiPage() {
     setSaving(true);
     setError(null);
     try {
+      const formData = new FormData();
+      formData.append("_method", "PUT");
+      formData.append("judul_publikasi", judul);
+      formData.append("jenis_publikasi", jenis);
+      if (cakupanBoarding) formData.append("cakupan_boarding", cakupanBoarding);
+      formData.append("isi_publikasi", isi);
+      formData.append("auto_publish", autoPublish ? "1" : "0");
+      formData.append("tautan_dokumentasi", tautan || "");
+      if (gambarFile) {
+        formData.append("gambar", gambarFile);
+      } else if (hapusGambar) {
+        formData.append("hapus_gambar", "1");
+      }
+
       const r = await fetch(`${API}/api/publikasi/${id}`, {
-        method: "PUT",
+        method: "POST",
         credentials: "include",
         headers: {
-          "Content-Type": "application/json",
           Accept: "application/json",
           "X-XSRF-TOKEN": getXsrfToken(),
         },
-        body: JSON.stringify({
-          judul_publikasi: judul,
-          jenis_publikasi: jenis,
-          ...(cakupanBoarding ? { cakupan_boarding: cakupanBoarding } : {}),
-          isi_publikasi: isi,
-          auto_publish: autoPublish,
-          tautan_dokumentasi: tautan || null,
-        }),
+        body: formData,
       });
       const json = await r.json();
       if (!r.ok) throw new Error(json.message || "Gagal memperbarui publikasi.");
@@ -125,6 +136,40 @@ export default function EditPublikasiPage() {
             <div>
               <label className="mb-1.5 block text-sm font-medium">Isi Publikasi</label>
               <textarea required rows={5} value={isi} onChange={(e) => setIsi(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-sm font-medium">Foto Sampul / Gambar Berita (Opsional)</label>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => {
+                  const f = e.target.files?.[0] ?? null;
+                  setGambarFile(f);
+                  setGambarPreview(f ? URL.createObjectURL(f) : null);
+                  if (f) setHapusGambar(false);
+                }}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-blue-700 hover:file:bg-blue-100"
+              />
+              {(gambarPreview || (gambarUrlLama && !hapusGambar)) && (
+                <div className="mt-3 space-y-1.5">
+                  <img
+                    src={gambarPreview || gambarUrlLama || ""}
+                    alt="Foto sampul publikasi"
+                    className="max-h-48 rounded-lg border border-slate-200 object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGambarFile(null);
+                      setGambarPreview(null);
+                      setHapusGambar(true);
+                    }}
+                    className="text-xs font-medium text-red-600 hover:underline"
+                  >
+                    Hapus foto sampul
+                  </button>
+                </div>
+              )}
             </div>
             <div>
               <label className="mb-1.5 block text-sm font-medium">Tautan Dokumentasi</label>

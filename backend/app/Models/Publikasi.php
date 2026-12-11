@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Storage;
 
 class Publikasi extends Model
 {
@@ -26,6 +27,7 @@ class Publikasi extends Model
         'auto_publish',
         'kanal_tayang',
         'tautan_dokumentasi',
+        'gambar_path',
         'published_at',
     ];
 
@@ -35,6 +37,21 @@ class Publikasi extends Model
         'auto_publish'     => 'boolean',
         'published_at'     => 'datetime',
     ];
+
+    protected $appends = ['gambar_url'];
+
+    public function getGambarUrlAttribute(): ?string
+    {
+        if (!$this->gambar_path) {
+            return null;
+        }
+
+        if (str_starts_with($this->gambar_path, 'http://') || str_starts_with($this->gambar_path, 'https://')) {
+            return $this->gambar_path;
+        }
+
+        return url(Storage::disk('public')->url($this->gambar_path));
+    }
 
     public function pengaju(): BelongsTo
     {

@@ -70,6 +70,8 @@ export default function TambahPerencanaanPage() {
   const [unitTerlibat, setUnitTerlibat] = useState<number[]>([]);
   const [tanggalMulai, setTanggalMulai] = useState("");
   const [tanggalSelesai, setTanggalSelesai] = useState("");
+  const [waktuKegiatan, setWaktuKegiatan] = useState("");
+  const [tampilDiPublik, setTampilDiPublik] = useState(false);
   const [tujuan, setTujuan] = useState("");
   const [picName, setPicName] = useState("");
   const [picUserId, setPicUserId] = useState("");
@@ -145,6 +147,8 @@ export default function TambahPerencanaanPage() {
           unit_terlibat_ids: lingkup === "lintas_unit" ? unitTerlibat : undefined,
           tanggal_mulai: tanggalMulai,
           tanggal_selesai: tanggalSelesai || tanggalMulai,
+          waktu_kegiatan: waktuKegiatan || undefined,
+          tampil_di_publik: tampilDiPublik,
           tujuan: tujuan || undefined,
           pic_name: picName || undefined,
           pic_user_id: picUserId ? Number(picUserId) : null,
@@ -348,6 +352,35 @@ export default function TambahPerencanaanPage() {
                 onChange={(e) => setTanggalSelesai(e.target.value)}
                 className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-blue-500"
               />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-sm font-medium">
+                Jam / Waktu Kegiatan <span className="text-xs font-normal text-slate-400">(Opsional)</span>
+              </label>
+              <input
+                value={waktuKegiatan}
+                onChange={(e) => setWaktuKegiatan(e.target.value)}
+                placeholder="Contoh: 08.00 atau 08.00 - 11.30"
+                className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-blue-500"
+              />
+            </div>
+
+            <div className="flex items-center rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+              <label className="flex cursor-pointer items-start gap-2.5 text-sm">
+                <input
+                  type="checkbox"
+                  checked={tampilDiPublik}
+                  onChange={(e) => setTampilDiPublik(e.target.checked)}
+                  className="mt-0.5"
+                />
+                <span>
+                  <span className="font-medium text-slate-800">Tampilkan di Agenda Landing Page</span>
+                  <span className="block text-xs text-slate-500">
+                    Centang bila acara terbuka untuk orang tua/masyarakat (tampil setelah disetujui pimpinan).
+                  </span>
+                </span>
+              </label>
             </div>
 
             {userRole !== "humas_unit" && lingkup === "lintas_unit" && units.length > 0 && (

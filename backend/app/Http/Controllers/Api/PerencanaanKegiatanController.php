@@ -161,6 +161,8 @@ class PerencanaanKegiatanController extends Controller
             'unit_terlibat_ids' => 'nullable|array',
             'tanggal_mulai' => 'required|date',
             'tanggal_selesai' => 'nullable|date|after_or_equal:tanggal_mulai',
+            'waktu_kegiatan' => 'nullable|string|max:50',
+            'tampil_di_publik' => 'nullable|boolean',
             'pic_name' => 'nullable|string|max:255',
             'pic_user_id' => 'nullable|integer',
             'pic_mdm_karyawan_id' => 'nullable|integer',
@@ -196,6 +198,7 @@ class PerencanaanKegiatanController extends Controller
         $validated['pengaju_user_id'] = $user->id;
         $validated['tahun_perencanaan'] = $validated['tahun_perencanaan'] ?? (int) date('Y');
         $validated['status'] = 'draft';
+        $validated['tampil_di_publik'] = (bool) ($validated['tampil_di_publik'] ?? false);
 
         $perencanaan = PerencanaanKegiatan::create($validated);
 
@@ -239,6 +242,8 @@ class PerencanaanKegiatanController extends Controller
             'unit_terlibat_ids' => 'nullable|array',
             'tanggal_mulai' => 'sometimes|date',
             'tanggal_selesai' => 'nullable|date|after_or_equal:tanggal_mulai',
+            'waktu_kegiatan' => 'nullable|string|max:50',
+            'tampil_di_publik' => 'sometimes|boolean',
             'pic_name' => 'nullable|string|max:255',
             'pic_user_id' => 'nullable|integer',
             'pic_mdm_karyawan_id' => 'nullable|integer',

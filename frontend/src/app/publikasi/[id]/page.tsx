@@ -37,6 +37,7 @@ type PublikasiDetail = {
   published_at?: string | null;
   kanal_tayang: string[] | null;
   tautan_dokumentasi: string | null;
+  gambar_url?: string | null;
   created_at: string;
   pengaju?: { name: string } | null;
   persetujuan?: PersetujuanPub[];
@@ -201,6 +202,11 @@ export default function DetailPublikasiPage() {
         <div className="max-w-4xl space-y-6">
           <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
             <h2 className="text-base font-semibold">Naskah & Kanal Publikasi</h2>
+            {item.gambar_url && (
+              <div className="overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+                <img src={item.gambar_url} alt={item.judul_publikasi} className="max-h-80 w-full object-cover" />
+              </div>
+            )}
             <p className="whitespace-pre-line text-sm leading-6 text-slate-700">{item.isi_publikasi}</p>
             <div className="grid grid-cols-1 gap-4 border-t border-slate-100 pt-4 sm:grid-cols-2 text-sm">
               <div>

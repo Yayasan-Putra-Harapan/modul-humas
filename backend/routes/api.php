@@ -41,6 +41,8 @@ Route::prefix('public')->middleware('throttle:60,1')->group(function () {
     Route::get('/units', [PublicPortalController::class, 'units']);
     Route::get('/publikasi', [PublicPortalController::class, 'publikasiIndex']);
     Route::get('/publikasi/{slugOrId}', [PublicPortalController::class, 'publikasiShow']);
+    Route::get('/galeri', [PublicPortalController::class, 'galeriIndex']);
+    Route::get('/agenda', [PublicPortalController::class, 'agendaIndex']);
     Route::post('/masukan', [PublicPortalController::class, 'masukanStore']);
     Route::get('/survei', [PublicPortalController::class, 'surveiIndex']);
     Route::post('/survei/{survei}/respon', [PublicPortalController::class, 'surveiRespon']);

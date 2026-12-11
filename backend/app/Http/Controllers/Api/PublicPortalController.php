@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Interaksi;
 use App\Models\Masukan;
 use App\Models\Notifikasi;
+use App\Models\PerencanaanKegiatan;
 use App\Models\Publikasi;
 use App\Models\Survei;
 use App\Models\SurveiRespon;
@@ -75,20 +76,13 @@ class PublicPortalController extends Controller
             });
         }
 
+        if ($request->boolean('has_gambar')) {
+            $query->whereNotNull('gambar_path');
+        }
+
         $items = $query->paginate((int) min(50, max(1, (int) $request->query('per_page', 12))));
 
-        $items->getCollection()->transform(fn (Publikasi $p) => [
-            'id'                 => $p->id,
-            'slug'               => $p->slug,
-            'judul_publikasi'    => $p->judul_publikasi,
-            'isi_publikasi'      => $p->isi_publikasi,
-            'jenis_publikasi'    => $p->jenis_publikasi,
-            'cakupan_unit_id'    => $p->cakupan_unit_id,
-            'kanal_tayang'       => $p->kanal_tayang ?? [],
-            'tautan_dokumentasi' => $p->tautan_dokumentasi,
-            'published_at'       => ($p->published_at ?? $p->updated_at)?->toIso8601String(),
-            'penulis'            => $p->pengaju?->name ?? 'Humas Yayasan',
-        ]);
+        $items->getCollection()->transform(fn (Publikasi $p) => $this->formatPublicPublikasi($p));
 
         return response()->json([
             'status' => 'success',
@@ -118,19 +112,150 @@ class PublicPortalController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'data'   => [
-                'id'                 => $publikasi->id,
-                'slug'               => $publikasi->slug,
-                'judul_publikasi'    => $publikasi->judul_publikasi,
-                'isi_publikasi'      => $publikasi->isi_publikasi,
-                'jenis_publikasi'    => $publikasi->jenis_publikasi,
-                'cakupan_unit_id'    => $publikasi->cakupan_unit_id,
-                'kanal_tayang'       => $publikasi->kanal_tayang ?? [],
-                'tautan_dokumentasi' => $publikasi->tautan_dokumentasi,
-                'published_at'       => ($publikasi->published_at ?? $publikasi->updated_at)?->toIso8601String(),
-                'penulis'            => $publikasi->pengaju?->name ?? 'Humas Yayasan',
-            ],
+            'data'   => $this->formatPublicPublikasi($publikasi),
         ]);
+    }
+
+    /**
+     * Daftar publikasi bergambar / bertautan dokumentasi untuk halaman Galeri Landing Page.
+     */
+    public function galeriIndex(Request $request): JsonResponse
+    {
+        $query = Publikasi::where('status_publikasi', 'dipublikasikan')
+            ->where(function ($q) {
+                $q->whereNotNull('gambar_path')
+                    ->orWhereNotNull('tautan_dokumentasi');
+            })
+            ->with('pengaju:id,name')
+            ->orderByDesc('published_at')
+            ->orderByDesc('id');
+
+        if ($request->filled('unit_id')) {
+            $unitId = (int) $request->query('unit_id');
+            $query->where(function ($q) use ($unitId) {
+                $q->where('cakupan_unit_id', $unitId)
+                    ->orWhereNull('cakupan_unit_id');
+            });
+        }
+
+        $items = $query->paginate((int) min(50, max(1, (int) $request->query('per_page', 12))));
+        $items->getCollection()->transform(fn (Publikasi $p) => $this->formatPublicPublikasi($p));
+
+        return response()->json([
+            'status' => 'success',
+            'data'   => $items,
+        ]);
+    }
+
+    /**
+     * Daftar agenda kegiatan terbuka untuk masyarakat di Landing Page (/agenda).
+     * Hanya mengembalikan kegiatan yang sudah disetujui pimpinan dan ditandai tampil_di_publik.
+     */
+    public function agendaIndex(Request $request, MasterDataService $mdm): JsonResponse
+    {
+        $query = PerencanaanKegiatan::where('tampil_di_publik', true)
+            ->whereIn('status', ['disetujui', 'berjalan', 'selesai'])
+            ->orderBy('tanggal_mulai')
+            ->orderBy('id');
+
+        if ($request->filled('unit_id')) {
+            $unitId = (int) $request->query('unit_id');
+            $query->where(function ($q) use ($unitId) {
+                $q->where('unit_pengaju_id', $unitId)
+                    ->orWhereJsonContains('unit_terlibat_ids', $unitId)
+                    ->orWhereJsonContains('unit_terlibat_ids', (string) $unitId)
+                    ->orWhereIn('lingkup', ['yayasan', 'lintas_unit_besar']);
+            });
+        }
+
+        if ($request->filled('tahun')) {
+            $query->whereYear('tanggal_mulai', (int) $request->query('tahun'));
+        }
+
+        if ($request->filled('bulan')) {
+            $query->whereMonth('tanggal_mulai', (int) $request->query('bulan'));
+        }
+
+        if ($request->filled('bidang')) {
+            $query->where('bidang_humas', $request->query('bidang'));
+        }
+
+        if ($request->boolean('mendatang')) {
+            $today = now()->toDateString();
+            $query->whereRaw('COALESCE(tanggal_selesai, tanggal_mulai) >= ?', [$today]);
+        }
+
+        $unitsMap = collect();
+        try {
+            $unitsMap = $mdm->getRoutingUnits()->keyBy('id');
+        } catch (\Throwable) {
+            // Fallback label tanpa memutus endpoint publik bila MDM sedang offline
+        }
+
+        $items = $query->paginate((int) min(50, max(1, (int) $request->query('per_page', 20))));
+
+        $items->getCollection()->transform(function (PerencanaanKegiatan $k) use ($unitsMap) {
+            $unitIds = collect($k->unit_terlibat_ids ?? [])
+                ->when($k->unit_pengaju_id, fn ($c) => $c->prepend($k->unit_pengaju_id))
+                ->filter()
+                ->unique()
+                ->values();
+
+            $unitLabels = $unitIds
+                ->map(fn ($uid) => $unitsMap->get((int) $uid)['kode_unit']
+                    ?? $unitsMap->get((int) $uid)['nama_unit']
+                    ?? "Unit #{$uid}")
+                ->all();
+
+            $labelUnit = count($unitLabels) > 0
+                ? implode(' & ', $unitLabels)
+                : 'Seluruh Yayasan';
+
+            return [
+                'id'                 => $k->id,
+                'nama_kegiatan'      => $k->nama_kegiatan,
+                'tujuan'             => $k->tujuan,
+                'deskripsi'          => $k->deskripsi,
+                'lingkup'            => $k->lingkup,
+                'bidang_humas'       => $k->bidang_humas,
+                'tanggal_mulai'      => $k->tanggal_mulai?->format('Y-m-d'),
+                'tanggal_selesai'    => $k->tanggal_selesai?->format('Y-m-d'),
+                'waktu_kegiatan'     => $k->waktu_kegiatan,
+                'lokasi_kegiatan'    => $k->lokasi_kegiatan,
+                'tautan_dokumentasi' => $k->tautan_dokumentasi,
+                'status'             => $k->status,
+                'unit_pengaju_id'    => $k->unit_pengaju_id,
+                'unit_terlibat_ids'  => $k->unit_terlibat_ids ?? [],
+                'label_unit'         => $labelUnit,
+            ];
+        });
+
+        return response()->json([
+            'status' => 'success',
+            'data'   => $items,
+        ]);
+    }
+
+    /**
+     * Format item publikasi publik agar konsisten antara daftar, detail, dan galeri.
+     *
+     * @return array<string, mixed>
+     */
+    private function formatPublicPublikasi(Publikasi $p): array
+    {
+        return [
+            'id'                 => $p->id,
+            'slug'               => $p->slug,
+            'judul_publikasi'    => $p->judul_publikasi,
+            'isi_publikasi'      => $p->isi_publikasi,
+            'jenis_publikasi'    => $p->jenis_publikasi,
+            'cakupan_unit_id'    => $p->cakupan_unit_id,
+            'kanal_tayang'       => $p->kanal_tayang ?? [],
+            'tautan_dokumentasi' => $p->tautan_dokumentasi,
+            'gambar_url'         => $p->gambar_url,
+            'published_at'       => ($p->published_at ?? $p->updated_at)?->toIso8601String(),
+            'penulis'            => $p->pengaju?->name ?? 'Humas Yayasan',
+        ];
     }
 
     /**

@@ -44,6 +44,8 @@ export default function TambahPublikasiPage() {
   const [isi, setIsi] = useState("");
   const [kanalTayang, setKanalTayang] = useState<string[]>(["Website Yayasan"]);
   const [tautan, setTautan] = useState("");
+  const [gambarFile, setGambarFile] = useState<File | null>(null);
+  const [gambarPreview, setGambarPreview] = useState<string | null>(null);
   const [autoPublish, setAutoPublish] = useState(true);
   const [langsungAjukan, setLangsungAjukan] = useState(false);
 
@@ -80,34 +82,28 @@ export default function TambahPublikasiPage() {
     setSaving(true);
     setError(null);
     try {
-      const payload: Record<string, unknown> = {
-        judul_publikasi: judul,
-        jenis_publikasi: jenis,
-        isi_publikasi: isi,
-        auto_publish: autoPublish,
-        kanal_tayang: kanalTayang,
-        tautan_dokumentasi: tautan || undefined,
-      };
+      const formData = new FormData();
+      formData.append("judul_publikasi", judul);
+      formData.append("jenis_publikasi", jenis);
+      formData.append("isi_publikasi", isi);
+      formData.append("auto_publish", autoPublish ? "1" : "0");
+      kanalTayang.forEach((k) => formData.append("kanal_tayang[]", k));
+      if (tautan) formData.append("tautan_dokumentasi", tautan);
+      if (gambarFile) formData.append("gambar", gambarFile);
 
       if (userRole === "humas_unit") {
         if (checkIsBoarding(currentUserUnit)) {
-          payload.cakupan_boarding = cakupanBoarding;
+          formData.append("cakupan_boarding", cakupanBoarding);
         }
-      } else {
-        if (modeCakupan === "yayasan") {
-          payload.cakupan_unit_id = null;
-          payload.cakupan_unit_ids = [];
-        } else if (modeCakupan === "unit") {
-          payload.cakupan_unit_id = cakupanUnitId ? Number(cakupanUnitId) : null;
-          if (checkIsBoarding(selectedYayasanUnit)) {
-            payload.cakupan_boarding = cakupanBoarding;
-          }
-        } else {
-          payload.cakupan_unit_id = null;
-          payload.cakupan_unit_ids = unitTerlibatIds;
-          if (unitTerlibatIds.some((uid) => checkIsBoarding(units.find((u) => u.id === uid)))) {
-            payload.cakupan_boarding = cakupanBoarding;
-          }
+      } else if (modeCakupan === "unit") {
+        if (cakupanUnitId) formData.append("cakupan_unit_id", cakupanUnitId);
+        if (checkIsBoarding(selectedYayasanUnit)) {
+          formData.append("cakupan_boarding", cakupanBoarding);
+        }
+      } else if (modeCakupan === "lintas_unit") {
+        unitTerlibatIds.forEach((uid) => formData.append("cakupan_unit_ids[]", String(uid)));
+        if (unitTerlibatIds.some((uid) => checkIsBoarding(units.find((u) => u.id === uid)))) {
+          formData.append("cakupan_boarding", cakupanBoarding);
         }
       }
 
@@ -115,11 +111,10 @@ export default function TambahPublikasiPage() {
         method: "POST",
         credentials: "include",
         headers: {
-          "Content-Type": "application/json",
           Accept: "application/json",
           "X-XSRF-TOKEN": getXsrfToken(),
         },
-        body: JSON.stringify(payload),
+        body: formData,
       });
       const json = await r.json();
       if (!r.ok) throw new Error(json.message || "Gagal menyimpan publikasi.");
@@ -253,6 +248,35 @@ export default function TambahPublikasiPage() {
                 </label>
               ))}
             </div>
+          </div>
+          <div>
+            <label className="mb-1.5 block text-sm font-medium">Foto Sampul / Gambar Berita (Opsional)</label>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(e) => {
+                const f = e.target.files?.[0] ?? null;
+                setGambarFile(f);
+                setGambarPreview(f ? URL.createObjectURL(f) : null);
+              }}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-blue-700 hover:file:bg-blue-100"
+            />
+            <p className="mt-1 text-xs text-slate-500">Format JPG, PNG, atau WEBP maksimal 5 MB. Akan tampil otomatis di Berita &amp; Galeri Landing Page.</p>
+            {gambarPreview && (
+              <div className="mt-3 relative inline-block">
+                <img src={gambarPreview} alt="Pratinjau foto sampul" className="max-h-48 rounded-lg border border-slate-200 object-cover" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGambarFile(null);
+                    setGambarPreview(null);
+                  }}
+                  className="mt-1.5 block text-xs font-medium text-red-600 hover:underline"
+                >
+                  Hapus pilihan gambar
+                </button>
+              </div>
+            )}
           </div>
           <div>
             <label className="mb-1.5 block text-sm font-medium">Tautan Dokumentasi / Poster (Opsional)</label>

@@ -3,6 +3,7 @@
 use App\Models\Interaksi;
 use App\Models\Masukan;
 use App\Models\Notifikasi;
+use App\Models\PerencanaanKegiatan;
 use App\Models\Publikasi;
 use App\Models\Survei;
 use App\Models\SurveiRespon;
@@ -10,6 +11,9 @@ use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\RoleSeeder;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\PermissionRegistrar;
 
@@ -195,4 +199,107 @@ test('pengisian survei menolak pengisi anonim dan menyimpan identitas peran sert
     expect($hasil->json('data.respon.0.nama_responden'))->toBe('Ibu Kartika Sari');
     expect($hasil->json('data.respon.0.peran_responden'))->toBe('Wali Murid');
     expect($hasil->json('data.respon.0.kontak_responden'))->toBe('081234567890');
+});
+
+test('public agenda hanya menampilkan kegiatan yang disetujui pimpinan dan ditandai tampil di publik', function () {
+    Cache::put('mdm:units:' . md5('[]'), [
+        ['id' => 1, 'kode_unit' => 'PAUD', 'nama_unit' => 'PAUD Putra Harapan'],
+        ['id' => 3, 'kode_unit' => 'SD', 'nama_unit' => 'SD Putra Harapan'],
+        ['id' => 4, 'kode_unit' => 'SMP', 'nama_unit' => 'SMP Putra Harapan'],
+    ], now()->addMinutes(5));
+
+    $humas = makePublicTestUser('humas_yayasan');
+    Sanctum::actingAs($humas);
+
+    // 1. Disetujui + tampil_di_publik = true -> HARUS TAMPIL
+    $publik = PerencanaanKegiatan::create([
+        'nama_kegiatan'      => 'Open House PAUD dan SD',
+        'tujuan'             => 'Kunjungan kelas dan tanya jawab bersama orang tua.',
+        'lingkup'            => 'lintas_unit',
+        'bidang_humas'       => 'marketing_ppdb',
+        'tahun_perencanaan'  => 2026,
+        'unit_terlibat_ids'  => [1, 3],
+        'tanggal_mulai'      => '2026-11-17',
+        'tanggal_selesai'    => '2026-11-17',
+        'waktu_kegiatan'     => '08.00',
+        'lokasi_kegiatan'    => 'Kompleks Yayasan Putra Harapan',
+        'status'             => 'disetujui',
+        'tampil_di_publik'   => true,
+        'pengaju_user_id'    => $humas->id,
+    ]);
+
+    // 2. Disetujui + tampil_di_publik = false (internal) -> TIDAK TAMPIL
+    PerencanaanKegiatan::create([
+        'nama_kegiatan'      => 'Rapat Koordinasi Internal Humas',
+        'lingkup'            => 'yayasan',
+        'tahun_perencanaan'  => 2026,
+        'tanggal_mulai'      => '2026-11-18',
+        'status'             => 'disetujui',
+        'tampil_di_publik'   => false,
+        'pengaju_user_id'    => $humas->id,
+    ]);
+
+    // 3. Masih menunggu_persetujuan meski tampil_di_publik = true -> TIDAK TAMPIL
+    PerencanaanKegiatan::create([
+        'nama_kegiatan'      => 'Trial Class SMP Belum ACC',
+        'lingkup'            => 'unit',
+        'unit_pengaju_id'    => 4,
+        'tahun_perencanaan'  => 2026,
+        'tanggal_mulai'      => '2026-11-22',
+        'status'             => 'menunggu_persetujuan',
+        'tampil_di_publik'   => true,
+        'pengaju_user_id'    => $humas->id,
+    ]);
+
+    auth()->forgetGuards();
+
+    $res = $this->getJson('/api/public/agenda?tahun=2026&bulan=11')->assertOk();
+    $rows = $res->json('data.data');
+
+    expect($rows)->toHaveCount(1);
+    expect($rows[0]['id'])->toBe($publik->id);
+    expect($rows[0]['nama_kegiatan'])->toBe('Open House PAUD dan SD');
+    expect($rows[0]['waktu_kegiatan'])->toBe('08.00');
+    expect($rows[0]['lokasi_kegiatan'])->toBe('Kompleks Yayasan Putra Harapan');
+    expect($rows[0]['label_unit'])->toBe('PAUD & SD');
+
+    // Filter unit_id = 4 (SMP) tidak mengembalikan kegiatan PAUD & SD
+    $resSmp = $this->getJson('/api/public/agenda?unit_id=4')->assertOk();
+    expect($resSmp->json('data.data'))->toHaveCount(0);
+});
+
+test('publikasi mendukung upload gambar sampul yang otomatis tampil di public publikasi dan galeri', function () {
+    Storage::fake('public');
+
+    $humas = makePublicTestUser('humas_yayasan');
+    $ketua = makePublicTestUser('ketua_yayasan');
+
+    Sanctum::actingAs($humas);
+
+    $resCreate = $this->post('/api/publikasi', [
+        'judul_publikasi' => 'Liputan Open House 2026',
+        'isi_publikasi'   => 'Dokumentasi meriahnya Open House Putra Harapan.',
+        'jenis_publikasi' => 'Kegiatan',
+        'auto_publish'    => '1',
+        'gambar'          => UploadedFile::fake()->image('open-house.jpg', 800, 600),
+    ])->assertStatus(201);
+
+    $pubId = $resCreate->json('data.id');
+    $pub = Publikasi::findOrFail($pubId);
+    expect($pub->gambar_path)->not->toBeNull();
+    Storage::disk('public')->assertExists($pub->gambar_path);
+
+    // Ajukan & setujui -> langsung tayang dengan gambar_url
+    $this->postJson("/api/publikasi/{$pubId}/submit")->assertOk();
+    Sanctum::actingAs($ketua);
+    $this->putJson("/api/publikasi/{$pubId}/setujui")->assertOk();
+
+    auth()->forgetGuards();
+
+    $pubRes = $this->getJson('/api/public/publikasi')->assertOk();
+    expect($pubRes->json('data.data.0.gambar_url'))->toContain('/storage/' . $pub->gambar_path);
+
+    $galeriRes = $this->getJson('/api/public/galeri')->assertOk();
+    expect(collect($galeriRes->json('data.data'))->pluck('judul_publikasi'))
+        ->toContain('Liputan Open House 2026');
 });
