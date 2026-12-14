@@ -16,11 +16,6 @@
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                         {{ __('Dashboard') }}
                     </x-nav-link>
-
-                    <!-- Tombol Menu Data Stakeholder (Terhubung ke API Master Data) -->
-                    <x-nav-link :href="route('stakeholder.index')" :active="request()->routeIs('stakeholder*')">
-                        {{ __('Data Stakeholder') }}
-                    </x-nav-link>
                 </div>
             </div>
 
@@ -78,11 +73,6 @@
             <!-- Link Dashboard versi Mobile -->
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                 {{ __('Dashboard') }}
-            </x-responsive-nav-link>
-
-            <!-- Link Data Stakeholder versi Mobile -->
-            <x-responsive-nav-link :href="route('stakeholder.index')" :active="request()->routeIs('stakeholder*')">
-                {{ __('Data Stakeholder') }}
             </x-responsive-nav-link>
         </div>
 
