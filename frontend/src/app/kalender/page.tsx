@@ -58,24 +58,32 @@ export default function KalenderPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setLoading(true);
+    let active = true;
     fetch(`${API}/api/kalender?bulan=${bulan}&tahun=${tahun}`, {
       credentials: "include",
       headers: { Accept: "application/json" },
     })
       .then((r) => (r.ok ? r.json() : null))
       .then((json) => {
+        if (!active) return;
         setItems(json?.data ?? []);
         setRelasiJadwal(json?.relasi_jadwal ?? []);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [bulan, tahun]);
 
   const prevMonth = () => {
+    setLoading(true);
     if (bulan === 1) { setBulan(12); setTahun((y) => y - 1); }
     else setBulan((b) => b - 1);
   };
   const nextMonth = () => {
+    setLoading(true);
     if (bulan === 12) { setBulan(1); setTahun((y) => y + 1); }
     else setBulan((b) => b + 1);
   };

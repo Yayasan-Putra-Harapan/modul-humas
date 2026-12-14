@@ -1,7 +1,7 @@
 "use client";
 
 import AppSidebar from "@/components/app-sidebar";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { API, getXsrfToken } from "@/lib/api";
 
@@ -67,11 +67,8 @@ export default function PenggunaPage() {
   const [role, setRole] = useState<Role>("humas_unit");
   const [saving, setSaving] = useState(false);
 
-  async function getKaryawan() {
+  const getKaryawan = useCallback(async () => {
     try {
-      setLoading(true);
-      setError("");
-
       const response = await fetch(
         `${API}/api/pengguna/karyawan-aktif`,
         {
@@ -97,6 +94,7 @@ export default function PenggunaPage() {
         throw new Error(result.message || "Gagal mengambil data karyawan.");
       }
 
+      setError("");
       setKaryawan(result.data || []);
     } catch (err) {
       setError(
@@ -107,11 +105,11 @@ export default function PenggunaPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [router]);
 
   useEffect(() => {
-    getKaryawan();
-  }, []);
+    void Promise.resolve().then(() => getKaryawan());
+  }, [getKaryawan]);
 
   const filteredKaryawan = useMemo(() => {
     const keyword = search.toLowerCase().trim();

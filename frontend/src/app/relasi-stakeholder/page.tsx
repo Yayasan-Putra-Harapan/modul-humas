@@ -106,22 +106,24 @@ export default function RelasiStakeholderPage() {
   const [saving, setSaving] = useState(false);
 
   const loadData = useCallback(async () => {
-    setLoading(true);
     const params = new URLSearchParams();
     if (search) params.set("q", search);
     if (tipeFilter) params.set("tipe", tipeFilter);
     if (statusFilter) params.set("status", statusFilter);
 
-    const r = await fetch(`${API}/api/relasi-agenda?${params}`, {
-      credentials: "include",
-      headers: { Accept: "application/json" },
-    });
-    if (r.ok) {
-      const json = await r.json();
-      setItems(json.data?.data ?? []);
-      if (json.summary) setSummary(json.summary);
+    try {
+      const r = await fetch(`${API}/api/relasi-agenda?${params}`, {
+        credentials: "include",
+        headers: { Accept: "application/json" },
+      });
+      if (r.ok) {
+        const json = await r.json();
+        setItems(json.data?.data ?? []);
+        if (json.summary) setSummary(json.summary);
+      }
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }, [search, tipeFilter, statusFilter]);
 
   useEffect(() => {
@@ -293,14 +295,20 @@ export default function RelasiStakeholderPage() {
               <Search className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-slate-400" />
               <input
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setLoading(true);
+                  setSearch(e.target.value);
+                }}
                 placeholder="Cari nama donatur, mitra, stakeholder, atau agenda..."
                 className="w-full rounded-lg border border-slate-300 py-2 pl-10 pr-4 text-sm outline-none focus:border-blue-500"
               />
             </div>
             <select
               value={tipeFilter}
-              onChange={(e) => setTipeFilter(e.target.value)}
+              onChange={(e) => {
+                setLoading(true);
+                setTipeFilter(e.target.value);
+              }}
               className="rounded-lg border border-slate-300 px-3 py-2 text-sm sm:w-48"
             >
               <option value="">Semua Stakeholder</option>
@@ -312,7 +320,10 @@ export default function RelasiStakeholderPage() {
             </select>
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={(e) => {
+                setLoading(true);
+                setStatusFilter(e.target.value);
+              }}
               className="rounded-lg border border-slate-300 px-3 py-2 text-sm sm:w-44"
             >
               <option value="">Semua Status</option>

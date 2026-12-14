@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -37,10 +37,27 @@ const ORBIT_ITEMS = [
   { Icon: Newspaper, duration: 20, offset: 10, ring: "h-[190px] w-[190px]" },
 ];
 
+function subscribeNoop() {
+  return () => {};
+}
+
+function getGreetingSnapshot() {
+  const hour = new Date().getHours();
+  if (hour < 11) return "Selamat pagi";
+  if (hour < 15) return "Selamat siang";
+  if (hour < 18) return "Selamat sore";
+  return "Selamat malam";
+}
+
 function LoginPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const cardRef = useRef<HTMLDivElement | null>(null);
+
+  const ssoErrorParam = searchParams.get("sso_error");
+  const autoSsoParam = searchParams.get("auto_sso");
+  const localParam = searchParams.get("local");
+  const shouldAutoRedirect = autoSsoParam === "1" && localParam !== "1" && !ssoErrorParam;
 
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
@@ -51,32 +68,17 @@ function LoginPageContent() {
   const [capsLock, setCapsLock] = useState(false);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() => ssoErrorParam ?? "");
   const [errorKey, setErrorKey] = useState(0);
   const [ssoEnabled, setSsoEnabled] = useState(false);
   const [ssoRedirectUrl, setSsoRedirectUrl] = useState("");
-  const [ssoChecking, setSsoChecking] = useState(false);
+  const [ssoChecking, setSsoChecking] = useState(() => shouldAutoRedirect);
 
-  const [greeting, setGreeting] = useState("Selamat datang");
+  const greeting = useSyncExternalStore(subscribeNoop, getGreetingSnapshot, () => "Selamat datang");
   const [taglineIndex, setTaglineIndex] = useState(0);
-
-  const ssoErrorParam = searchParams.get("sso_error");
-  const autoSsoParam = searchParams.get("auto_sso");
-  const localParam = searchParams.get("local");
-
-  useEffect(() => {
-    if (ssoErrorParam) {
-      setError(ssoErrorParam);
-      setErrorKey((prev) => prev + 1);
-    }
-  }, [ssoErrorParam]);
 
   useEffect(() => {
     let active = true;
-    const shouldAutoRedirect = autoSsoParam === "1" && localParam !== "1" && !ssoErrorParam;
-    if (shouldAutoRedirect) {
-      setSsoChecking(true);
-    }
 
     fetchSsoStatus().then((status) => {
       if (!active) return;
@@ -93,19 +95,10 @@ function LoginPageContent() {
     return () => {
       active = false;
     };
-  }, [autoSsoParam, localParam, ssoErrorParam]);
+  }, [shouldAutoRedirect]);
 
   // Efek tilt 3D halus + posisi sorotan cahaya pada kartu
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50 });
-
-  // Sapaan sesuai jam (dihitung di client agar tidak bentrok saat hydration)
-  useEffect(() => {
-    const hour = new Date().getHours();
-    if (hour < 11) setGreeting("Selamat pagi");
-    else if (hour < 15) setGreeting("Selamat siang");
-    else if (hour < 18) setGreeting("Selamat sore");
-    else setGreeting("Selamat malam");
-  }, []);
 
   // Ganti kalimat tagline tiap 3,5 detik
   useEffect(() => {
@@ -243,30 +236,7 @@ function LoginPageContent() {
   }
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-b from-[#f7fbff] to-[#e4eef9] px-4 py-10 text-slate-900">
-      {/* Background halus: dua cahaya blur + titik-titik tipis */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-40 -left-32 h-[460px] w-[460px] rounded-full bg-[#76c6f0]/25 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-32 -bottom-40 h-[480px] w-[480px] rounded-full bg-[#1d4f8a]/15 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-[0.18]"
-        style={{
-          backgroundImage:
-            "radial-gradient(rgba(15,43,76,0.35) 1px, transparent 1px)",
-          backgroundSize: "28px 28px",
-          maskImage:
-            "radial-gradient(ellipse at center, transparent 35%, black 90%)",
-          WebkitMaskImage:
-            "radial-gradient(ellipse at center, transparent 35%, black 90%)",
-        }}
-      />
-
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-white px-4 py-10 text-slate-900">
       {/* Keyframes khusus halaman login */}
       <style>{`
         @keyframes lg-orbit { to { transform: rotate(360deg); } }
@@ -300,7 +270,7 @@ function LoginPageContent() {
           style={{
             transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
           }}
-          className="relative grid overflow-hidden rounded-[28px] border border-white/80 bg-white shadow-[0_30px_80px_-20px_rgba(15,43,76,0.35)] transition-transform duration-200 ease-out md:grid-cols-12"
+          className="relative grid overflow-hidden rounded-[28px] border border-slate-200/80 bg-white shadow-[0_30px_80px_-20px_rgba(15,43,76,0.22)] transition-transform duration-200 ease-out md:grid-cols-12"
         >
           {/* Sorotan cahaya mengikuti kursor */}
           <div

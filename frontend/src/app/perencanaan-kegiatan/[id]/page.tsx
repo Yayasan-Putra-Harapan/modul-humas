@@ -126,7 +126,6 @@ export default function DetailPerencanaanPage() {
   const [savingDok, setSavingDok] = useState(false);
 
   const loadData = useCallback(async () => {
-    setLoading(true);
     try {
       const [uRes, pRes] = await Promise.all([
         fetch(`${API}/api/user`, { credentials: "include", headers: { Accept: "application/json" } }),

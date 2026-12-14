@@ -159,7 +159,6 @@ export default function LiveChatPage() {
   }, []);
 
   const loadSessions = useCallback(async () => {
-    setLoadingList(true);
     const params = new URLSearchParams();
     if (search) params.set("q", search);
     if (statusFilter) params.set("status", statusFilter);
@@ -179,8 +178,10 @@ export default function LiveChatPage() {
   }, [search, statusFilter]);
 
   useEffect(() => {
-    loadSessions();
-    loadFaqs();
+    void Promise.resolve().then(() => {
+      void loadSessions();
+      void loadFaqs();
+    });
   }, [loadSessions, loadFaqs]);
 
   const selectSession = async (sessionId: number) => {
@@ -403,14 +404,20 @@ export default function LiveChatPage() {
                 <input
                   type="text"
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => {
+                    setLoadingList(true);
+                    setSearch(e.target.value);
+                  }}
                   placeholder="Cari pengirim / topik..."
                   className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm outline-none focus:border-blue-500"
                 />
               </div>
               <select
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
+                onChange={(e) => {
+                  setLoadingList(true);
+                  setStatusFilter(e.target.value);
+                }}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
               >
                 <option value="">Semua Status</option>

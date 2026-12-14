@@ -87,7 +87,6 @@ export default function PortalInternalPage() {
   const [newChecklistMap, setNewChecklistMap] = useState<Record<number, { judul: string; tahap: string; batas: string }>>({});
 
   const loadData = useCallback(async () => {
-    setLoading(true);
     const r = await fetch(`${API}/api/portal-internal/ringkasan`, {
       credentials: "include",
       headers: { Accept: "application/json" },
@@ -101,7 +100,7 @@ export default function PortalInternalPage() {
   }, []);
 
   useEffect(() => {
-    loadData();
+    void Promise.resolve().then(() => loadData());
   }, [loadData]);
 
   const handleLapor = async (e: React.FormEvent) => {

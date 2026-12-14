@@ -2,7 +2,7 @@
 
 import AppSidebar from "@/components/app-sidebar";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useMdmUnits } from "@/lib/use-mdm-units";
 import { formatTanggal, formatTanggalWaktu } from "@/lib/format-date";
@@ -109,26 +109,32 @@ const roleLabels: Record<string, string> = {
   staf_internal: "Guru / Staf / PIC",
 };
 
+function subscribeNoop() {
+  return () => {};
+}
+
+function getSapaanSnapshot() {
+  const jam = new Date().getHours();
+  return jam < 11 ? "Selamat pagi" : jam < 15 ? "Selamat siang" : jam < 18 ? "Selamat sore" : "Selamat malam";
+}
+
+function getTanggalHariIniSnapshot() {
+  return new Date().toLocaleDateString("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
 export default function Home() {
   const router = useRouter();
   const { getUnitName } = useMdmUnits();
 
   const [user, setUser] = useState<User | null>(() => getCachedCurrentUser());
   const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [sapaan, setSapaan] = useState("Selamat datang");
-  const [tanggalHariIni, setTanggalHariIni] = useState("");
-
-  useEffect(() => {
-    const now = new Date();
-    const jam = now.getHours();
-    setSapaan(
-      jam < 11 ? "Selamat pagi" : jam < 15 ? "Selamat siang" : jam < 18 ? "Selamat sore" : "Selamat malam"
-    );
-    setTanggalHariIni(
-      now.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
-    );
-  }, []);
+  const sapaan = useSyncExternalStore(subscribeNoop, getSapaanSnapshot, () => "Selamat datang");
+  const tanggalHariIni = useSyncExternalStore(subscribeNoop, getTanggalHariIniSnapshot, () => "");
 
   useEffect(() => {
     let active = true;
@@ -164,8 +170,6 @@ export default function Home() {
         }
       } catch (error) {
         console.error("Gagal memuat dashboard:", error);
-      } finally {
-        if (active) setLoading(false);
       }
     }
 

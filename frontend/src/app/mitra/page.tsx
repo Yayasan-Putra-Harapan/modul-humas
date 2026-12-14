@@ -2,7 +2,7 @@
 
 import AppSidebar from "@/components/app-sidebar";
 import { useEffect, useState, useCallback } from "react";
-import { Plus, Search, Handshake, Trash2, Database, Building2 } from "lucide-react";
+import { Plus, Search, Trash2, Database, Building2 } from "lucide-react";
 import { fetchCurrentUser } from "@/lib/current-user";
 import { API, getXsrfToken } from "@/lib/api";
 
@@ -39,8 +39,6 @@ export default function MitraPage() {
   const [alamat, setAlamat] = useState("");
 
   const loadData = useCallback(async () => {
-    setLoading(true);
-    setError("");
     try {
       const params = new URLSearchParams();
       if (search) params.set("q", search);
@@ -51,6 +49,7 @@ export default function MitraPage() {
       });
       if (r.ok) {
         const json = await r.json();
+        setError("");
         setItems(json.data?.data ?? []);
       } else {
         setItems([]);
@@ -70,7 +69,9 @@ export default function MitraPage() {
       .then((u) => setPermissions(u?.permissions ?? []));
   }, []);
 
-  useEffect(() => { loadData(); }, [loadData]);
+  useEffect(() => {
+    void Promise.resolve().then(() => loadData());
+  }, [loadData]);
 
   const canCreate = permissions.includes("interaksi.create") || permissions.includes("stakeholder.view");
   const canDelete = permissions.includes("interaksi.delete") || permissions.includes("stakeholder.view");
@@ -152,14 +153,20 @@ export default function MitraPage() {
               <Search className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-slate-400" />
               <input
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setLoading(true);
+                  setSearch(e.target.value);
+                }}
                 placeholder="Cari nama mitra, media, kontak person, atau email..."
                 className="w-full rounded-lg border border-slate-300 py-2 pl-10 pr-4 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
               />
             </div>
             <select
               value={kategori}
-              onChange={(e) => setKategori(e.target.value)}
+              onChange={(e) => {
+                setLoading(true);
+                setKategori(e.target.value);
+              }}
               className="rounded-lg border border-slate-300 px-3 py-2 text-sm sm:w-64"
             >
               <option value="">Semua Kategori MDM</option>

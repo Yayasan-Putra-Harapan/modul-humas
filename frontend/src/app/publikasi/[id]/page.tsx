@@ -54,7 +54,6 @@ export default function DetailPublikasiPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
-    setLoading(true);
     try {
       const [uRes, pRes] = await Promise.all([
         fetch(`${API}/api/user`, { credentials: "include", headers: { Accept: "application/json" } }),

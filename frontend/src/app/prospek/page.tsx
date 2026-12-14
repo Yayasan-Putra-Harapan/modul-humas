@@ -60,19 +60,21 @@ export default function ProspekPage() {
   const [followRealisasi, setFollowRealisasi] = useState("");
 
   const loadData = useCallback(async () => {
-    setLoading(true);
     const params = new URLSearchParams();
     if (search) params.set("q", search);
     if (tahapFilter) params.set("tahap", tahapFilter);
-    const r = await fetch(`${API}/api/prospek?${params}`, {
-      credentials: "include",
-      headers: { Accept: "application/json" },
-    });
-    if (r.ok) {
-      const json = await r.json();
-      setItems(json.data?.data ?? []);
+    try {
+      const r = await fetch(`${API}/api/prospek?${params}`, {
+        credentials: "include",
+        headers: { Accept: "application/json" },
+      });
+      if (r.ok) {
+        const json = await r.json();
+        setItems(json.data?.data ?? []);
+      }
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }, [search, tahapFilter]);
 
   useEffect(() => {
@@ -199,14 +201,20 @@ export default function ProspekPage() {
               <Search className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-slate-400" />
               <input
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setLoading(true);
+                  setSearch(e.target.value);
+                }}
                 placeholder="Cari nama calon, asal sekolah, atau kontak..."
                 className="w-full rounded-lg border border-slate-300 py-2 pl-10 pr-4 text-sm outline-none focus:border-blue-500"
               />
             </div>
             <select
               value={tahapFilter}
-              onChange={(e) => setTahapFilter(e.target.value)}
+              onChange={(e) => {
+                setLoading(true);
+                setTahapFilter(e.target.value);
+              }}
               className="rounded-lg border border-slate-300 px-3 py-2 text-sm sm:w-52"
             >
               <option value="">Semua Tahap</option>

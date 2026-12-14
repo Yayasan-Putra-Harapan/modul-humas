@@ -63,7 +63,6 @@ export default function DetailInteraksiPage() {
   const [jenisMasukan, setJenisMasukan] = useState("Keluhan");
 
   const loadDetail = useCallback(async () => {
-    setLoading(true);
     try {
       const [userRes, dataRes] = await Promise.all([
         fetch(`${API}/api/user`, { credentials: "include", headers: { Accept: "application/json" } }),

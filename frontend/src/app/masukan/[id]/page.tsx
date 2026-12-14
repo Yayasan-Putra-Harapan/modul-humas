@@ -58,8 +58,6 @@ export default function DetailMasukanPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
-    setLoading(true);
-    setErrorMsg(null);
     const api = getApiBase();
     try {
       const [uRes, mRes] = await Promise.all([
@@ -72,6 +70,7 @@ export default function DetailMasukanPage() {
       }
       if (mRes.ok) {
         const m = await mRes.json();
+        setErrorMsg(null);
         setItem(m.data);
         setArahan(m.data?.arahan_pimpinan ?? "");
       } else {
@@ -95,7 +94,7 @@ export default function DetailMasukanPage() {
   }, [id]);
 
   useEffect(() => {
-    loadData();
+    void Promise.resolve().then(() => loadData());
   }, [loadData]);
 
   async function handleSimpanArahan() {

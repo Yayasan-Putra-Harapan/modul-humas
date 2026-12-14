@@ -56,8 +56,6 @@ export default function StakeholderPage() {
   }, []);
 
   const fetchData = useCallback(async () => {
-    setLoading(true);
-    setError(null);
     const params = new URLSearchParams({
       page: String(page),
       per_page: "20",
@@ -72,6 +70,7 @@ export default function StakeholderPage() {
       });
       if (r.status === 503) {
         setMdmStatus("offline");
+        setError(null);
         setData([]);
         setMeta(null);
         return;
@@ -81,6 +80,7 @@ export default function StakeholderPage() {
         return;
       }
       const json = await r.json();
+      setError(null);
       setData(json.data ?? []);
       setMeta(json.meta ?? null);
     } catch {
@@ -92,12 +92,9 @@ export default function StakeholderPage() {
 
   useEffect(() => {
     if (mdmStatus !== "checking") {
-      fetchData();
+      void Promise.resolve().then(() => fetchData());
     }
   }, [fetchData, mdmStatus]);
-
-  // Reset ke halaman 1 saat filter berubah
-  useEffect(() => { setPage(1); }, [search, tipe]);
 
   const totalOrangTua = data.filter((d) => d.tipe === "orang_tua").length;
   const totalSiswa = data.filter((d) => d.tipe === "siswa").length;
@@ -176,7 +173,11 @@ export default function StakeholderPage() {
               <input
                 type="text"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                  setLoading(true);
+                }}
                 placeholder="Cari nama stakeholder..."
                 className="w-full rounded-lg border border-slate-300 py-2 pl-10 pr-4 text-sm outline-none focus:border-blue-500"
                 disabled={mdmStatus !== "online"}
@@ -184,7 +185,11 @@ export default function StakeholderPage() {
             </div>
             <select
               value={tipe}
-              onChange={(e) => setTipe(e.target.value)}
+              onChange={(e) => {
+                setTipe(e.target.value);
+                setPage(1);
+                setLoading(true);
+              }}
               className="w-full rounded-lg border border-slate-300 px-4 py-2 text-sm outline-none focus:border-blue-500 sm:w-56"
               disabled={mdmStatus !== "online"}
             >
@@ -266,7 +271,10 @@ export default function StakeholderPage() {
               </p>
               <div className="flex gap-2">
                 <button
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  onClick={() => {
+                    setLoading(true);
+                    setPage((p) => Math.max(1, p - 1));
+                  }}
                   disabled={page <= 1}
                   className="inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-sm disabled:opacity-40 hover:bg-slate-50"
                 >
@@ -274,7 +282,10 @@ export default function StakeholderPage() {
                   <span>Sebelumnya</span>
                 </button>
                 <button
-                  onClick={() => setPage((p) => Math.min(meta.last_page, p + 1))}
+                  onClick={() => {
+                    setLoading(true);
+                    setPage((p) => Math.min(meta.last_page, p + 1));
+                  }}
                   disabled={page >= meta.last_page}
                   className="inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-sm disabled:opacity-40 hover:bg-slate-50"
                 >

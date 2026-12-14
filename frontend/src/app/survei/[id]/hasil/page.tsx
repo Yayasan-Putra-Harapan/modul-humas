@@ -48,15 +48,17 @@ export default function HasilSurveiPage() {
   const [data, setData] = useState<HasilData | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const loadHasil = useCallback(() => {
-    setLoading(true);
-    fetch(`${API}/api/survei/${id}/hasil`, {
-      credentials: "include",
-      headers: { Accept: "application/json" },
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((json) => setData(json?.data ?? null))
-      .finally(() => setLoading(false));
+  const loadHasil = useCallback(async () => {
+    try {
+      const r = await fetch(`${API}/api/survei/${id}/hasil`, {
+        credentials: "include",
+        headers: { Accept: "application/json" },
+      });
+      const json = r.ok ? await r.json() : null;
+      setData(json?.data ?? null);
+    } finally {
+      setLoading(false);
+    }
   }, [id]);
 
   useEffect(() => {
@@ -76,7 +78,10 @@ export default function HasilSurveiPage() {
           </div>
           <button
             type="button"
-            onClick={loadHasil}
+            onClick={() => {
+              setLoading(true);
+              loadHasil();
+            }}
             className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             <RefreshCw className="h-3.5 w-3.5" />
