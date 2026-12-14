@@ -23,3 +23,20 @@ Artisan::command('mdm:test', function () {
         $this->line($response->body());
     }
 });
+
+Artisan::command('humas:seed-if-empty', function () {
+    $this->call('db:seed', ['--class' => Database\Seeders\AdminModulSeeder::class, '--force' => true]);
+
+    $isEmpty = App\Models\Interaksi::count() === 0
+        && App\Models\PerencanaanKegiatan::count() === 0
+        && App\Models\Publikasi::count() === 0
+        && App\Models\Survei::count() === 0
+        && App\Models\ProspekPpdb::count() === 0;
+
+    if ($isEmpty) {
+        $this->call('db:seed', ['--class' => Database\Seeders\SampleDataSeeder::class, '--force' => true]);
+        $this->info('Database transaksi kosong berhasil diisi dengan data awal realistis.');
+    } else {
+        $this->info('Database sudah memiliki data transaksi; pengisian otomatis dilewati.');
+    }
+})->purpose('Isi data awal realistis hanya jika seluruh tabel transaksi masih kosong');

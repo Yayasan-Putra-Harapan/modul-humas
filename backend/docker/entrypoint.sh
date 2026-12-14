@@ -16,6 +16,9 @@ fi
 # Migrasi database otomatis pada setiap restart image baru
 php artisan migrate --force
 
+# Isi data awal realistis hanya jika database transaksi masih benar-benar kosong
+php artisan humas:seed-if-empty --no-interaction
+
 # Optimasi konfigurasi, route, dan view
 php artisan optimize:clear
 php artisan optimize
