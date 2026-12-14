@@ -15,12 +15,7 @@ import {
 } from "lucide-react";
 import { formatTanggalWaktu } from "@/lib/format-date";
 import { getApiBase } from "@/lib/api";
-
-type UnitOption = {
-  id: number;
-  nama_unit: string;
-  jenjang: string | null;
-};
+import { DEFAULT_MDM_UNITS, resolveUnitName, type MdmUnit } from "@/lib/use-mdm-units";
 
 type PublicPublikasi = {
   id: number;
@@ -53,7 +48,7 @@ type PublicSurvei = {
 
 export default function PortalPublikPage() {
   const [tab, setTab] = useState<"berita" | "masukan" | "survei">("berita");
-  const [units, setUnits] = useState<UnitOption[]>([]);
+  const [units, setUnits] = useState<MdmUnit[]>(DEFAULT_MDM_UNITS);
 
   // Berita
   const [publikasi, setPublikasi] = useState<PublicPublikasi[]>([]);
@@ -84,10 +79,8 @@ export default function PortalPublikPage() {
   const [surveiNotice, setSurveiNotice] = useState<string | null>(null);
   const [surveiError, setSurveiError] = useState<string | null>(null);
 
-  const getUnitName = (unitId: number | null) => {
-    if (!unitId) return "Yayasan Putra Harapan";
-    return units.find((u) => u.id === unitId)?.nama_unit ?? `Unit #${unitId}`;
-  };
+  const getUnitName = (unitId: number | null) =>
+    resolveUnitName(units, unitId, "Yayasan Putra Harapan");
 
   const loadBerita = useCallback(async () => {
     try {
@@ -112,7 +105,7 @@ export default function PortalPublikPage() {
       fetch(`${api}/api/public/units`, { headers: { Accept: "application/json" } }).then((r) => (r.ok ? r.json() : null)),
       fetch(`${api}/api/public/survei`, { headers: { Accept: "application/json" } }).then((r) => (r.ok ? r.json() : null)),
     ]).then(([uRes, sRes]) => {
-      if (uRes?.data) setUnits(uRes.data);
+      if (Array.isArray(uRes?.data) && uRes.data.length > 0) setUnits(uRes.data);
       if (sRes?.data) {
         setSurveis(sRes.data);
         if (sRes.data.length > 0) setActiveSurvei(sRes.data[0]);

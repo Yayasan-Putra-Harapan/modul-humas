@@ -203,6 +203,7 @@ class PublicPortalController extends Controller
             $unitLabels = $unitIds
                 ->map(fn ($uid) => $unitsMap->get((int) $uid)['kode_unit']
                     ?? $unitsMap->get((int) $uid)['nama_unit']
+                    ?? MasterDataService::defaultUnitLabel((int) $uid, true)
                     ?? "Unit #{$uid}")
                 ->all();
 

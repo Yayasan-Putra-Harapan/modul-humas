@@ -564,7 +564,7 @@ export default function LiveChatPage() {
                         <option value="">-- Tugaskan ke Petugas Humas --</option>
                         {petugas.map((p) => (
                           <option key={p.id} value={p.id}>
-                            {p.name} ({p.unit_id ? `Unit #${p.unit_id}` : "Yayasan"})
+                            {p.name} ({getUnitName(p.unit_id)})
                           </option>
                         ))}
                       </select>

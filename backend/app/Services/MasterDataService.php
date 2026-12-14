@@ -8,6 +8,16 @@ use Illuminate\Support\Facades\Log;
 
 class MasterDataService
 {
+    public const DEFAULT_UNITS = [
+        1 => ['id' => 1, 'kode_unit' => 'PG', 'nama_unit' => 'Playgroup Putra Harapan', 'jenjang' => 'PG', 'is_aktif' => true],
+        2 => ['id' => 2, 'kode_unit' => 'TK', 'nama_unit' => 'TK Putra Harapan', 'jenjang' => 'TK', 'is_aktif' => true],
+        3 => ['id' => 3, 'kode_unit' => 'SD', 'nama_unit' => 'SD Putra Harapan', 'jenjang' => 'SD', 'is_aktif' => true],
+        4 => ['id' => 4, 'kode_unit' => 'SMP', 'nama_unit' => 'SMP Putra Harapan', 'jenjang' => 'SMP', 'is_aktif' => true],
+        5 => ['id' => 5, 'kode_unit' => 'SMA', 'nama_unit' => 'SMA Putra Harapan', 'jenjang' => 'SMA', 'is_aktif' => true],
+        6 => ['id' => 6, 'kode_unit' => 'BOARDING', 'nama_unit' => 'Boarding School Putra Harapan', 'jenjang' => 'BOARDING', 'is_aktif' => true],
+        7 => ['id' => 7, 'kode_unit' => 'TPA', 'nama_unit' => 'Taman Penitipan Anak', 'jenjang' => 'TPA', 'is_aktif' => true],
+    ];
+
     protected string $baseUrl;
     protected string $token;
 
@@ -247,11 +257,26 @@ class MasterDataService
     }
 
     /**
-     * Semua unit.
+     * Semua unit (fallback ke daftar unit standar Yayasan bila MDM sementara kosong/offline).
      */
     public function getUnits(): array
     {
-        return $this->getAllPages('units');
+        $units = $this->getAllPages('units');
+
+        return count($units) > 0 ? $units : array_values(self::DEFAULT_UNITS);
+    }
+
+    /**
+     * Label kode atau nama unit standar berdasarkan unit_id.
+     */
+    public static function defaultUnitLabel(int $unitId, bool $codeOnly = false): ?string
+    {
+        $unit = self::DEFAULT_UNITS[$unitId] ?? null;
+        if (!$unit) {
+            return null;
+        }
+
+        return $codeOnly ? $unit['kode_unit'] : $unit['nama_unit'];
     }
 
     /**
@@ -301,6 +326,7 @@ class MasterDataService
             'SMP'                     => 4,
             'SMA'                     => 5,
             'BOARDING_SMP', 'BOARDING_SMA', 'BOARDING' => 6,
+            'TPA'                     => 7,
             default                   => null,
         };
     }
